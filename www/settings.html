@@ -1404,11 +1404,11 @@
                                     if (previewStream) previewStream.reader = reader;
                                     function readChunk() {
                                         reader.read().then(function (result) {
-                                            if (result.done) return;
+                                            if (result.done) { fallbackSnapshot(); return; }
                                             queue.push(result.value);
                                             pump();
                                             readChunk();
-                                        }).catch(function () {});
+                                        }).catch(function () { fallbackSnapshot(); });
                                     }
                                     readChunk();
                                 })
@@ -1426,17 +1426,22 @@
             fallbackSnapshot();
 
             function fallbackSnapshot() {
-                var snapTries = 0;
-                if (video) video.style.display = 'none';
+                if (previewStream) {
+                    try { previewStream.reader && previewStream.reader.cancel(); } catch(e) {}
+                    try { previewStream.ctl && previewStream.ctl.abort(); } catch(e) {}
+                    previewStream = null;
+                }
+                if (video) {
+                    try { video.pause(); } catch(e) {}
+                    video.removeAttribute('src');
+                    try { video.load(); } catch(e) {}
+                    video.style.display = 'none';
+                }
                 if (img) img.style.display = 'block';
                 function next() {
                     previewTimer = null;
                     if (box.hidden || !document.body.contains(box)) return;
                     if (document.hidden) { previewTimer = setTimeout(next, 1000); return; }
-                    if (window.MediaSource && window.fetch && video && ++snapTries >= 5) {
-                        imagePreview(true);
-                        return;
-                    }
                     img.onload = img.onerror = function () { if (!box.hidden) previewTimer = setTimeout(next, 1000); };
                     img.src = 'cgi-bin/currentpic.cgi?_=' + Date.now();
                 }

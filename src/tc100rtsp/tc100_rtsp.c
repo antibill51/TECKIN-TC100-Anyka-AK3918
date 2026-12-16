@@ -948,18 +948,25 @@ static void awb_lock_poll(int bw)
 	int want = !access("/tmp/tc100_awb_lock", F_OK);
 
 	if (want == awb_locked) return;
-	if (want && awb_hw == 0) {
-		awb_locked = 1;
-		awb_hw_init();
-		awb_locked = 0;
-	}
-	awb_locked = want;
 	if (want) {
+		int from_sw = (awb_hw == 0), saved_du = p_du, saved_dv = p_dv;
 		int was_manual = awb_manual, er = ex_r, eb = ex_b;
 
+		if (from_sw) {
+			awb_locked = 1;
+			awb_hw_init();
+			awb_locked = 0;
+			er = ex_r; eb = ex_b;
+		}
+		awb_locked = 1;
 		awb_manual = 1;
 		awb_grey = 0;
-		p_du = p_dv = 0;
+		if (from_sw) {
+			p_du = saved_du;
+			p_dv = saved_dv;
+		} else {
+			p_du = p_dv = 0;
+		}
 		post_luts();
 		if (awb_hw == 1 && !bw && !awb_paused) {
 			if (!was_manual || !mwb_r) mwb_r = mwb_g = mwb_b = 0;
@@ -975,10 +982,10 @@ static void awb_lock_poll(int bw)
 			}
 		}
 	} else {
+		awb_locked = 0;
 		awb_manual = awb_env_flag("RTSP_AWB_MANUAL", 1);
 		awb_grey = awb_env_flag("RTSP_AWB_GREY", 1);
 		mwb_r = mwb_g = mwb_b = 0;
-		ex_r = ex_b = 256;
 		if (awb_hw == 1 && !bw && !awb_paused) {
 			unsigned short t = 1;	/* WB_OPS_TYPE_AUTO */
 			ioctl(awb_fd, ISP_SET_WB_TYPE, &t);

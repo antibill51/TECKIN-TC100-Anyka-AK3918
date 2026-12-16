@@ -1378,8 +1378,8 @@
                                 if (!sb || sb.updating || !sb.buffered || sb.buffered.length === 0) return false;
                                 var start = sb.buffered.start(0);
                                 var end = sb.buffered.end(sb.buffered.length - 1);
-                                if (video && !video.paused && end - video.currentTime > 2.5) {
-                                    try { video.currentTime = end - 0.3; } catch(e) {}
+                                if (video && !video.paused && end - video.currentTime > 0.8) {
+                                    try { video.currentTime = end - 0.15; } catch(e) {}
                                 }
                                 if (end - start > 10) {
                                     try { sb.remove(start, end - 4); return true; } catch(e) {}
@@ -1426,13 +1426,18 @@
             fallbackSnapshot();
 
             function fallbackSnapshot() {
+                var snapTries = 0;
                 if (video) video.style.display = 'none';
                 if (img) img.style.display = 'block';
                 function next() {
                     previewTimer = null;
                     if (box.hidden || !document.body.contains(box)) return;
-                    if (document.hidden) { previewTimer = setTimeout(next, 2000); return; }
-                    img.onload = img.onerror = function () { if (!box.hidden) previewTimer = setTimeout(next, 2000); };
+                    if (document.hidden) { previewTimer = setTimeout(next, 1000); return; }
+                    if (window.MediaSource && window.fetch && video && ++snapTries >= 5) {
+                        imagePreview(true);
+                        return;
+                    }
+                    img.onload = img.onerror = function () { if (!box.hidden) previewTimer = setTimeout(next, 1000); };
                     img.src = 'cgi-bin/currentpic.cgi?_=' + Date.now();
                 }
                 next();

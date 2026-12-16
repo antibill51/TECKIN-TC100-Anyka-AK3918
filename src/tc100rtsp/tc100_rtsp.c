@@ -955,13 +955,19 @@ static void awb_lock_poll(int bw)
 	}
 	awb_locked = want;
 	if (want) {
+		int was_manual = awb_manual, er = ex_r, eb = ex_b;
+
 		awb_manual = 1;
 		awb_grey = 0;
 		p_du = p_dv = 0;
 		post_luts();
 		if (awb_hw == 1 && !bw && !awb_paused) {
-			mwb_r = mwb_g = mwb_b = 0;
+			if (!was_manual || !mwb_r) mwb_r = mwb_g = mwb_b = 0;
 			if (awb_manual_on() == 0) {
+				int r = mwb_r * er / 256, b = mwb_b * eb / 256;
+
+				mwb_r = r < 1 ? 1 : r > 4095 ? 4095 : r;
+				mwb_b = b < 1 ? 1 : b > 4095 ? 4095 : b;
 				ex_r = ex_b = 256;
 				awb_hw_set();
 				awb_state_save_ex(1);
@@ -5276,8 +5282,8 @@ int main(int argc, char **argv)
 				if (p) { priv_isp = priv_isp_set(1); priv_cpu = PRIV_CPU_FRAMES; }	/* W1-PRIVFILL: the ISP blacks the picture */
 				else if (priv_isp) { priv_isp = 0; priv_isp_set(0); }
 			  } }
-			{	/* the stream of the browser live view (live.cgi): the sub-stream when it is H.264, else the main one */
-				int lsi = S[1].on && !S[1].hevc ? 1 : !S[0].hevc ? 0 : -1;
+			{	/* the stream of the browser live view (live.cgi): the sub-stream when it is H.264 and has SPS, else main if H.264 */
+				int lsi = (S[1].on && !S[1].hevc && S[1].sps_len > 0) ? 1 : (!S[0].hevc && S[0].sps_len > 0) ? 0 : (S[1].on && !S[1].hevc) ? 1 : !S[0].hevc ? 0 : -1;
 
 				live_stream(lsi, lsi ? "sub" : "main", lsi >= 0 ? S[lsi].sps : NULL, lsi >= 0 ? S[lsi].sps_len : 0);
 			}

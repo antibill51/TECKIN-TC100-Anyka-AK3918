@@ -828,21 +828,39 @@ struct isp_awb_attr {
 #define ISP_SET_AWB _IOW('I', 85, int)
 #define ISP_GET_AWB _IOR('I', 86, int)
 static int awb_stable_want = 60;
+static void awb_cur_save(void)
+{
+	int r = 0, g = 0, b = 0;
+
+	if (awb_fd < 0) return;
+	if (awb_mwb_fixed) {
+		r = awb_mwb_r; g = awb_mwb_g; b = awb_mwb_b;
+	} else if (awb_manual && mwb_r && !awb_paused) {
+		r = mwb_r * ex_r / 256; g = mwb_g; b = mwb_b * ex_b / 256;
+	} else {
+		struct isp_wb_stat st;
+		memset(&st, 0, sizeof st);
+		if (ioctl(awb_fd, ISP_GET_AWB_STAT, &st) == 0 && st.r && st.g && st.b) {
+			r = (int)st.r * ex_r / 256; g = (int)st.g; b = (int)st.b * ex_b / 256;
+		}
+	}
+	if (r > 0 && g > 0 && b > 0) {
+		char buf[48];
+		int n;
+		r = r < 1 ? 1 : r > 4095 ? 4095 : r;
+		b = b < 1 ? 1 : b > 4095 ? 4095 : b;
+		n = snprintf(buf, sizeof buf, "%d %d %d\n", r, g, b);
+		if (n > 0 && n < (int)sizeof buf) wfile("/tmp/tc100_awb_cur", buf, (size_t)n);
+	}
+}
+
 static void awb_attr_apply(void)
 {
 	struct isp_awb_attr a;
 	static int logged;
 
 	if (awb_fd < 0) return;
-	if (!awb_mwb_fixed) {
-		struct isp_wb_stat st;
-		memset(&st, 0, sizeof st);
-		if (ioctl(awb_fd, ISP_GET_AWB_STAT, &st) == 0 && st.r && st.g && st.b) {
-			char buf[48];
-			int n = snprintf(buf, sizeof buf, "%u %u %u\n", st.r, st.g, st.b);
-			if (n > 0 && n < (int)sizeof buf) wfile("/tmp/tc100_awb_cur", buf, (size_t)n);
-		}
-	}
+	awb_cur_save();
 	if ((awb_mwb_fixed || (awb_manual && mwb_r)) && !awb_paused && !(awb_night_on && bw_want)) {	/* AWB-05: the tuning reloaded with a parameter set puts the ISP back in automatic */
 		unsigned short t = 1;
 		if (ioctl(awb_fd, ISP_GET_WB_TYPE, &t) == 0 && t != 0) {
@@ -1815,6 +1833,7 @@ static void post_awb_sample(const unsigned char *uv, int bw)
 	}
 	if (awb_hw == 1 && awb_paused) awb_day_resume();
 	awb_mwb_poll(bw);
+	if (awb_hw == 1 && !(chk & 3)) awb_cur_save();
 	if (awb_mwb_fixed) {
 		if (awb_hw == 1 && ++chk >= 20) { chk = 0; awb_attr_apply(); }
 		return;

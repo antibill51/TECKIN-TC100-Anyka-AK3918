@@ -705,7 +705,7 @@ struct isp_wb_stat { unsigned int R[10], G[10], B[10], cnt[10]; unsigned short r
 #define ISP_SET_MWB _IOW('I', 99, int)
 static int awb_manual = 1, mwb_r, mwb_g, mwb_b;	/* awb_manual: wanted; mwb_*: the base (the ISP's automatic gains at start) */
 #define AWB_RATIO_MIN 256	/* R/G and B/G of the manual-mode gains, x256 */
-#define AWB_RATIO_MAX 384
+#define AWB_RATIO_MAX 448
 static int awb_loaded_mr, awb_loaded_mg, awb_loaded_mb, awb_saved_mwb, awb_saved_bw = -1;
 #define AWB_STATE_MAX_AGE (6 * 3600)
 /* AWB-NIGHT (2026-11-23): at night (/tmp/tc100_bw, written by night-mode before the IR light and the IR cut) the loop is
@@ -730,6 +730,9 @@ static int awb_manual_on(void)
 		memset(&st, 0, sizeof st);
 		if (ioctl(awb_fd, ISP_GET_AWB_STAT, &st) < 0 || !st.r || !st.g || !st.b) return -1;
 		mwb_r = st.r; mwb_g = st.g; mwb_b = st.b;
+		/* AWB-08 (2026-12-16): the ISP's G gain at the start varies (256..385) with the light of the moment and the manual mode then keeps it:
+		 * 385 gave a washed, over-bright picture. The ratios are what the colour needs: the base is brought to G = 262 (the usual value). */
+		if (mwb_g > 280) { mwb_r = mwb_r * 262 / mwb_g; mwb_b = mwb_b * 262 / mwb_g; mwb_g = 262; }
 	}
 	if (ioctl(awb_fd, ISP_SET_WB_TYPE, &t) < 0) return -1;
 	return 0;
@@ -1909,7 +1912,7 @@ static void post_awb_sample(const unsigned char *uv, int bw)
 				b += db;
 			}
 			/* AWB-07 (2026-12-16): in the ISP's manual mode the base gains (mwb_*) change from one start to the next (g 256..321), so a cap on the
-			 * extra gain alone left R/G at 1.10 and the picture green. The bounds are on the final ratios R/G and B/G (x256): 256..384. */
+			 * extra gain alone left R/G at 1.10 and the picture green. The bounds are on the final ratios R/G and B/G (x256): 256..448. */
 			if (awb_manual && mwb_r && mwb_g && mwb_b) {
 				int rlo = AWB_RATIO_MIN * mwb_g / mwb_r, rhi = AWB_RATIO_MAX * mwb_g / mwb_r;
 				int blo = AWB_RATIO_MIN * mwb_g / mwb_b, bhi = AWB_RATIO_MAX * mwb_g / mwb_b;

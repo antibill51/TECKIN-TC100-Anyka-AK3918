@@ -271,7 +271,7 @@
         *) _ispa=1; _awbm=1 ;;
       esac
       _awbs="$(sanitize_int_range "${F_isp_awb_stable}" 0 1000 60)"
-      _awbmax="$(sanitize_int_range "${F_awb_max}" 256 4096 1536)"
+      _awbmax="$(sanitize_int_range "${F_awb_max}" 256 4096 340)"
       rewrite_config /mnt/config/rtsp.env RTSP_ISPAWB "$_ispa" || true
       rewrite_config /mnt/config/rtsp.env RTSP_AWB_MANUAL "$_awbm" || true
       rewrite_config /mnt/config/rtsp.env RTSP_ISP_AWB_STABLE "$_awbs" || true

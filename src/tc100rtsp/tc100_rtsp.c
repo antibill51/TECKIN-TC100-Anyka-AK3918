@@ -683,7 +683,10 @@ struct isp_awb_ex { int en; struct isp_awb_ctrl c[10]; };
 #define ISP_SET_AWB_EX _IOW('I', 115, int)	/* as the driver defines them (size field int, the struct is copied) */
 #define ISP_GET_AWB_EX _IOR('I', 116, int)
 static int awb_hw = -1, awb_fd = -1, ex_r = 256, ex_b = 256;	/* awb_hw: -1 not tried, 0 software, 1 ISP */
-static int awb_max = 1536, awb_grey = 1, awb_state_on = 1, awb_saved_r = 256, awb_saved_b = 256, awb_last_tu, awb_last_tv;
+/* AWB-06 (2026-12-16): the grey-world loop assumed a grey scene: on a green garden it pushed the extra red / blue gains to x1.7 / x1.9
+ * (awb_max 1536 = x6) and the picture came out grey and dull (live test: gains 276/262/278 green, 330/262/340 natural,
+ * 392/262/456 grey). The extra gain stays within x1.33 (340) and its floor mirrors it (65536 / awb_max). */
+static int awb_max = 340, awb_grey = 1, awb_state_on = 1, awb_saved_r = 256, awb_saved_b = 256, awb_last_tu, awb_last_tv;
 static struct isp_awb_ex awb0;
 
 /* AWB-05 (2026-11-14): the ISP's own automatic white balance recomputes its gains every few frames and swung the colour
@@ -1903,8 +1906,7 @@ static void post_awb_sample(const unsigned char *uv, int bw)
 				int db = (tu >= -3 && tu <= 3) ? (tu > 0 ? -1 : 1) : b * (512 - tu * 5 / 4) / 512 - b;
 				b += db;
 			}
-			r = r < 128 ? 128 : r > awb_max ? awb_max : r;
-			b = b < 128 ? 128 : b > awb_max ? awb_max : b;
+			{ int lo = 65536 / awb_max; lo = lo < 128 ? 128 : lo; r = r < lo ? lo : r > awb_max ? awb_max : r; b = b < lo ? lo : b > awb_max ? awb_max : b; }
 			if (r != ex_r || b != ex_b) { ex_r = r; ex_b = b; awb_hw_set(); hold = AWB_HOLD; }
 			if (tu >= -2 && tu <= 2 && tv >= -2 && tv <= 2) {
 				if (++settled >= AWB_SETTLE) awb_state_save();

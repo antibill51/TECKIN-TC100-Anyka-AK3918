@@ -276,9 +276,8 @@
       rewrite_config /mnt/config/rtsp.env RTSP_AWB_MANUAL "$_awbm" || true
       rewrite_config /mnt/config/rtsp.env RTSP_ISP_AWB_STABLE "$_awbs" || true
       rewrite_config /mnt/config/rtsp.env RTSP_AWB_MAX "$_awbmax" || true
-      rewrite_config /mnt/config/rtsp.env RTSP_AWB_LOCK 0 || true
       rewrite_config /mnt/config/rtsp.env RTSP_AWB_GREY 1 || true
-      rm -f /tmp/tc100_awb_lock
+      rm -f /tmp/tc100_awb_mwb /mnt/config/awb_mwb.conf
       schedule_rtsp_restart
       if wants_json_response; then
         json_body_ok "White balance settings updated. RTSP restarting..."
@@ -287,25 +286,22 @@
       fi
     ;;
 
-    lock_awb)
-      _lock=$(normalize_bool "${F_lock:-1}")
-      if [ "$_lock" = "1" ]; then
-        rewrite_config /mnt/config/rtsp.env RTSP_ISPAWB 1 || true
-        rewrite_config /mnt/config/rtsp.env RTSP_AWB_MANUAL 1 || true
-        rewrite_config /mnt/config/rtsp.env RTSP_AWB_GREY 0 || true
-        rewrite_config /mnt/config/rtsp.env RTSP_AWB_LOCK 1 || true
-        : > /tmp/tc100_awb_lock
-        _msg="White balance locked (instant)."
+    set_awb_mwb)
+      _en=$(normalize_bool "${F_en:-1}")
+      if [ "$_en" = "1" ]; then
+        _mr="${F_r:-256}"; _mg="${F_g:-256}"; _mb="${F_b:-256}"
+        case "$_mr" in ''|*[!0-9]*) _mr=256 ;; esac
+        case "$_mg" in ''|*[!0-9]*) _mg=256 ;; esac
+        case "$_mb" in ''|*[!0-9]*) _mb=256 ;; esac
+        [ "$_mr" -lt 64 ] && _mr=64; [ "$_mr" -gt 2048 ] && _mr=2048
+        [ "$_mg" -lt 64 ] && _mg=64; [ "$_mg" -gt 2048 ] && _mg=2048
+        [ "$_mb" -lt 64 ] && _mb=64; [ "$_mb" -gt 2048 ] && _mb=2048
+        printf '%s %s %s\n' "$_mr" "$_mg" "$_mb" > /mnt/config/awb_mwb.conf
+        printf '%s %s %s\n' "$_mr" "$_mg" "$_mb" > /tmp/tc100_awb_mwb
+        _msg="Manual WB gains applied (R=$_mr G=$_mg B=$_mb)."
       else
-        case "${F_awb_mode}" in
-          auto) _awbm=0 ;;
-          *) _awbm=1 ;;
-        esac
-        rewrite_config /mnt/config/rtsp.env RTSP_AWB_LOCK 0 || true
-        rewrite_config /mnt/config/rtsp.env RTSP_AWB_GREY 1 || true
-        rewrite_config /mnt/config/rtsp.env RTSP_AWB_MANUAL "$_awbm" || true
-        rm -f /tmp/tc100_awb_lock
-        _msg="White balance unlocked."
+        rm -f /mnt/config/awb_mwb.conf /tmp/tc100_awb_mwb
+        _msg="Manual WB gains disabled (auto)."
       fi
       if wants_json_response; then
         json_body_ok "$_msg"

@@ -984,31 +984,41 @@ if [ -n "$F_cmd" ]; then
     ;;
 
   awb_info)
-    _awb_isp=1; _awb_man=1; _awb_stb=60; _awb_max=1536; _awb_lck=0
+    _awb_isp=1; _awb_man=1; _awb_stb=60; _awb_max=1536
     if [ -r /mnt/config/rtsp.env ]; then
       while IFS= read -r _al || [ -n "$_al" ]; do
         case "$_al" in
           RTSP_ISPAWB=*) _av="${_al#*=}"; _av="${_av#\"}"; _av="${_av%\"}"; case "$_av" in 0|1) _awb_isp="$_av" ;; esac ;;
           RTSP_AWB_MANUAL=*) _av="${_al#*=}"; _av="${_av#\"}"; _av="${_av%\"}"; case "$_av" in 0|1) _awb_man="$_av" ;; esac ;;
-          RTSP_AWB_LOCK=*) _av="${_al#*=}"; _av="${_av#\"}"; _av="${_av%\"}"; case "$_av" in 0|1) _awb_lck="$_av" ;; esac ;;
           RTSP_ISP_AWB_STABLE=*) _av="${_al#*=}"; _av="${_av#\"}"; _av="${_av%\"}"; case "$_av" in ''|*[!0-9]*) ;; *) [ "$_av" -le 1000 ] && _awb_stb="$_av" ;; esac ;;
           RTSP_AWB_MAX=*) _av="${_al#*=}"; _av="${_av#\"}"; _av="${_av%\"}"; case "$_av" in ''|*[!0-9]*) ;; *) [ "$_av" -ge 256 ] && [ "$_av" -le 4096 ] && _awb_max="$_av" ;; esac ;;
         esac
       done < /mnt/config/rtsp.env
     fi
-    [ -f /tmp/tc100_awb_lock ] && _awb_lck=1
-    if [ "$_awb_lck" = 1 ]; then _awb_lck_js=true; else _awb_lck_js=false; fi
     if [ "$_awb_isp" = 0 ]; then _awb_mode="software"
     elif [ "$_awb_man" = 0 ]; then _awb_mode="auto"
     else _awb_mode="manual"; fi
+    _mwb_on=false; _mwb_r=256; _mwb_g=256; _mwb_b=256
+    _mwb_file=""
+    if [ -r /tmp/tc100_awb_mwb ]; then _mwb_file=/tmp/tc100_awb_mwb
+    elif [ -r /mnt/config/awb_mwb.conf ]; then _mwb_file=/mnt/config/awb_mwb.conf; fi
+    if [ -n "$_mwb_file" ]; then
+      if read -r _mr _mg _mb < "$_mwb_file" 2>/dev/null; then
+        case "$_mr$_mg$_mb" in ''|*[!0-9]*) ;; *) _mwb_on=true; _mwb_r="$_mr"; _mwb_g="$_mg"; _mwb_b="$_mb" ;; esac
+      fi
+    fi
+    _cur_r="null"; _cur_g="null"; _cur_b="null"
+    if [ -r /tmp/tc100_awb_cur ] && read -r _cr _cg _cb < /tmp/tc100_awb_cur 2>/dev/null; then
+      case "$_cr$_cg$_cb" in ''|*[!0-9]*) ;; *) _cur_r="$_cr"; _cur_g="$_cg"; _cur_b="$_cb" ;; esac
+    fi
     _awb_rex="null"; _awb_bex="null"
     if [ -r /tmp/logs/daynight.log ]; then
       _dl=$(tail -n 1 /tmp/logs/daynight.log 2>/dev/null)
       case "$_dl" in *rex=*) _t="${_dl#*rex=}"; _t="${_t%% *}"; case "$_t" in ''|*[!0-9]*) ;; *) _awb_rex="$_t" ;; esac ;; esac
       case "$_dl" in *bex=*) _t="${_dl#*bex=}"; _t="${_t%% *}"; case "$_t" in ''|*[!0-9]*) ;; *) _awb_bex="$_t" ;; esac ;; esac
     fi
-    printf '{"mode":"%s","isp_awb":%s,"awb_manual":%s,"locked":%s,"isp_awb_stable":%s,"awb_max":%s,"rex":%s,"bex":%s}\n' \
-      "$_awb_mode" "$_awb_isp" "$_awb_man" "$_awb_lck_js" "$_awb_stb" "$_awb_max" "$_awb_rex" "$_awb_bex"
+    printf '{"mode":"%s","isp_awb":%s,"awb_manual":%s,"isp_awb_stable":%s,"awb_max":%s,"rex":%s,"bex":%s,"mwb_on":%s,"mwb_r":%s,"mwb_g":%s,"mwb_b":%s,"cur_r":%s,"cur_g":%s,"cur_b":%s}\n' \
+      "$_awb_mode" "$_awb_isp" "$_awb_man" "$_awb_stb" "$_awb_max" "$_awb_rex" "$_awb_bex" "$_mwb_on" "$_mwb_r" "$_mwb_g" "$_mwb_b" "$_cur_r" "$_cur_g" "$_cur_b"
     ;;
 
   sysusage)

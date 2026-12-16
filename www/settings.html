@@ -71,13 +71,27 @@
                     <header class='card-header'><p class='card-header-title'>White balance (AWB)</p></header>
                     <div class='card-content'>
                         <div class="box dn-live">
-                            <div class="tags mb-1">
+                            <div class="tags mb-2">
                                 <span class="tag is-light">Live gains (R / B): <b id="awb_live_gains">–</b></span>
-                                <span class="tag is-light" id="awb_lock_status">Unlocked</span>
+                                <span class="tag is-light">ISP R / G / B: <b id="awb_cur_rgb">–</b></span>
                                 <button class="button is-light is-small ml-2" type="button" id="awb_refresh">Refresh</button>
-                                <button class="button is-warning is-small ml-2" type="button" id="awb_lock_toggle">Lock current WB</button>
+                                <button class="button is-info is-small ml-2" type="button" id="awb_mwb_grab">Grab current</button>
                             </div>
-                            <p class="help">Lock current WB freezes the ISP red/green/blue gains immediately without restarting RTSP.</p>
+                            <div class="field mb-2">
+                                <input class="switch is-small" id="awb_mwb_en" type="checkbox">
+                                <label for="awb_mwb_en">Manual WB gains (direct ISP, instant)</label>
+                            </div>
+                            <div class="columns is-mobile is-multiline">
+                                <div class="column is-half">
+                                    <label class="label is-small" for="awb_mwb_r">Red gain (<span id="awb_mwb_r_val">256</span>)</label>
+                                    <input class="slider is-fullwidth is-small" id="awb_mwb_r" type="range" min="100" max="1024" step="2" value="256">
+                                </div>
+                                <div class="column is-half">
+                                    <label class="label is-small" for="awb_mwb_b">Blue gain (<span id="awb_mwb_b_val">256</span>)</label>
+                                    <input class="slider is-fullwidth is-small" id="awb_mwb_b" type="range" min="100" max="1024" step="2" value="256">
+                                </div>
+                            </div>
+                            <p class="help">Sets <code>ISP_SET_MWB</code> directly (G=256) without restarting RTSP. Uncheck to return to automatic mode.</p>
                         </div>
                         <div class="columns is-multiline">
                             <div class="column is-half">

@@ -941,16 +941,25 @@ static int awb_env_flag(const char *key, int defval)
 	return defval;
 }
 
+static void awb_hw_init(void);
+
 static void awb_lock_poll(int bw)
 {
 	int want = !access("/tmp/tc100_awb_lock", F_OK);
 
 	if (want == awb_locked) return;
+	if (want && awb_hw == 0) {
+		awb_locked = 1;
+		awb_hw_init();
+		awb_locked = 0;
+	}
 	awb_locked = want;
 	if (want) {
 		awb_manual = 1;
 		awb_grey = 0;
-		if (!bw && !awb_paused) {
+		p_du = p_dv = 0;
+		post_luts();
+		if (awb_hw == 1 && !bw && !awb_paused) {
 			mwb_r = mwb_g = mwb_b = 0;
 			if (awb_manual_on() == 0) {
 				ex_r = ex_b = 256;
@@ -964,7 +973,7 @@ static void awb_lock_poll(int bw)
 		awb_grey = awb_env_flag("RTSP_AWB_GREY", 1);
 		mwb_r = mwb_g = mwb_b = 0;
 		ex_r = ex_b = 256;
-		if (!bw && !awb_paused) {
+		if (awb_hw == 1 && !bw && !awb_paused) {
 			unsigned short t = 1;	/* WB_OPS_TYPE_AUTO */
 			ioctl(awb_fd, ISP_SET_WB_TYPE, &t);
 			awb_hw_set();
@@ -986,7 +995,7 @@ static void awb_hw_init(void)
 	{ const char *ea = getenv("RTSP_ISP_AWB_STABLE"); if (ea && *ea) { int n = atoi_(ea); if (n >= 0 && n <= 1000) awb_stable_want = n; } }
 	{ const char *el = getenv("RTSP_AWB_LOCK"); if (el && el[0] == '1') { awb_locked = 1; awb_grey = 0; wfile("/tmp/tc100_awb_lock", "1\n", 2); } }
 	awb_hw = 0;
-	if (e && e[0] == '0') return;	/* RTSP_ISPAWB=0: software white balance */
+	if (!awb_locked && !awb_env_flag("RTSP_ISPAWB", 1)) return;	/* RTSP_ISPAWB=0: software white balance */
 	if ((awb_fd = open("/dev/isp_char", O_RDWR)) < 0 || ioctl(awb_fd, ISP_GET_AWB_EX, &awb0) < 0) {
 		LOG("white balance: the ISP has no extra gains (%s): software\n", strerror(errno));
 		if (awb_fd >= 0) close(awb_fd);
@@ -1740,12 +1749,10 @@ static void post_awb_sample(const unsigned char *uv, int bw)
 		return;
 	}
 	if (awb_hw == 1 && awb_paused) awb_day_resume();
-	if (awb_hw == 1) {
-		awb_lock_poll(bw);
-		if (awb_locked) {
-			if (++chk >= 20) { chk = 0; awb_attr_apply(); }
-			return;
-		}
+	awb_lock_poll(bw);
+	if (awb_locked) {
+		if (awb_hw == 1 && ++chk >= 20) { chk = 0; awb_attr_apply(); }
+		return;
 	}
 	if (awb_hw == 1 && hold > 0) {	/* AU-25: during the hold after a gain change the sample is not used: no 8100 reads of */
 		/* uncached memory for it. The two counters below run as before; the brightness reference starts again after

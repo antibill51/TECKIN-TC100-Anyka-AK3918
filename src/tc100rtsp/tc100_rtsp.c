@@ -704,6 +704,8 @@ struct isp_wb_stat { unsigned int R[10], G[10], B[10], cnt[10]; unsigned short r
 #define ISP_GET_AWB_STAT _IOR('I', 89, int)
 #define ISP_SET_MWB _IOW('I', 99, int)
 static int awb_manual = 1, mwb_r, mwb_g, mwb_b;	/* awb_manual: wanted; mwb_*: the base (the ISP's automatic gains at start) */
+#define AWB_RATIO_MIN 256	/* R/G and B/G of the manual-mode gains, x256 */
+#define AWB_RATIO_MAX 384
 static int awb_loaded_mr, awb_loaded_mg, awb_loaded_mb, awb_saved_mwb, awb_saved_bw = -1;
 #define AWB_STATE_MAX_AGE (6 * 3600)
 /* AWB-NIGHT (2026-11-23): at night (/tmp/tc100_bw, written by night-mode before the IR light and the IR cut) the loop is
@@ -1906,7 +1908,16 @@ static void post_awb_sample(const unsigned char *uv, int bw)
 				int db = (tu >= -3 && tu <= 3) ? (tu > 0 ? -1 : 1) : b * (512 - tu * 5 / 4) / 512 - b;
 				b += db;
 			}
-			{ int lo = 65536 / awb_max; lo = lo < 128 ? 128 : lo; r = r < lo ? lo : r > awb_max ? awb_max : r; b = b < lo ? lo : b > awb_max ? awb_max : b; }
+			/* AWB-07 (2026-12-16): in the ISP's manual mode the base gains (mwb_*) change from one start to the next (g 256..321), so a cap on the
+			 * extra gain alone left R/G at 1.10 and the picture green. The bounds are on the final ratios R/G and B/G (x256): 256..384. */
+			if (awb_manual && mwb_r && mwb_g && mwb_b) {
+				int rlo = AWB_RATIO_MIN * mwb_g / mwb_r, rhi = AWB_RATIO_MAX * mwb_g / mwb_r;
+				int blo = AWB_RATIO_MIN * mwb_g / mwb_b, bhi = AWB_RATIO_MAX * mwb_g / mwb_b;
+				r = r < rlo ? rlo : r > rhi ? rhi : r;
+				b = b < blo ? blo : b > bhi ? bhi : b;
+			} else {
+				int lo = 65536 / awb_max; lo = lo < 128 ? 128 : lo; r = r < lo ? lo : r > awb_max ? awb_max : r; b = b < lo ? lo : b > awb_max ? awb_max : b;
+			}
 			if (r != ex_r || b != ex_b) { ex_r = r; ex_b = b; awb_hw_set(); hold = AWB_HOLD; }
 			if (tu >= -2 && tu <= 2 && tv >= -2 && tv <= 2) {
 				if (++settled >= AWB_SETTLE) awb_state_save();

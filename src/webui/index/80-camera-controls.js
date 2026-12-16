@@ -176,21 +176,25 @@
     if (!form) return;
     var mwbEn = byId("awb_mwb_en");
     var mwbR = byId("awb_mwb_r");
+    var mwbG = byId("awb_mwb_g");
     var mwbB = byId("awb_mwb_b");
     var mwbRVal = byId("awb_mwb_r_val");
+    var mwbGVal = byId("awb_mwb_g_val");
     var mwbBVal = byId("awb_mwb_b_val");
     var curRgb = { r: 256, g: 256, b: 256 };
     var mwbTimer = null;
 
     var syncLabels = function () {
       if (mwbR && mwbRVal) mwbRVal.textContent = mwbR.value;
+      if (mwbG && mwbGVal) mwbGVal.textContent = mwbG.value;
       if (mwbB && mwbBVal) mwbBVal.textContent = mwbB.value;
     };
 
     var applyMwb = function (en) {
       var r = mwbR ? parseInt(mwbR.value, 10) || 256 : 256;
+      var g = mwbG ? parseInt(mwbG.value, 10) || 256 : 256;
       var b = mwbB ? parseInt(mwbB.value, 10) || 256 : 256;
-      var body = "en=" + (en ? "1" : "0") + "&r=" + r + "&g=256&b=" + b;
+      var body = "en=" + (en ? "1" : "0") + "&r=" + r + "&g=" + g + "&b=" + b;
       csrfFetch("cgi-bin/action.cgi?cmd=set_awb_mwb&format=json", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json" },
@@ -220,8 +224,9 @@
           }
           if (fill) {
             if (mwbEn) mwbEn.checked = !!d.mwb_on;
-            if (mwbR && d.mwb_r) mwbR.value = String(Math.round(d.mwb_r * 256 / (d.mwb_g || 256)));
-            if (mwbB && d.mwb_b) mwbB.value = String(Math.round(d.mwb_b * 256 / (d.mwb_g || 256)));
+            if (mwbR && d.mwb_r) mwbR.value = String(d.mwb_r);
+            if (mwbG && d.mwb_g) mwbG.value = String(d.mwb_g);
+            if (mwbB && d.mwb_b) mwbB.value = String(d.mwb_b);
             syncLabels();
             var put = function (id, v) { var el = byId(id); if (el && v !== undefined && v !== null) el.value = String(v); };
             put("awb_mode", d.mode || "manual");
@@ -248,6 +253,10 @@
       mwbR.dataset.awbBound = "1";
       mwbR.addEventListener("input", scheduleMwb);
     }
+    if (mwbG && !mwbG.dataset.awbBound) {
+      mwbG.dataset.awbBound = "1";
+      mwbG.addEventListener("input", scheduleMwb);
+    }
     if (mwbB && !mwbB.dataset.awbBound) {
       mwbB.dataset.awbBound = "1";
       mwbB.addEventListener("input", scheduleMwb);
@@ -258,8 +267,10 @@
       grabBtn.addEventListener("click", function () {
         grabBtn.disabled = true;
         load(false, function () {
-          if (mwbR) mwbR.value = String(Math.min(1024, Math.max(100, Math.round(curRgb.r * 256 / (curRgb.g || 256)))));
-          if (mwbB) mwbB.value = String(Math.min(1024, Math.max(100, Math.round(curRgb.b * 256 / (curRgb.g || 256)))));
+          var clampMwb = function (v) { return String(Math.min(1536, Math.max(64, Math.round(v || 256)))); };
+          if (mwbR) mwbR.value = clampMwb(curRgb.r);
+          if (mwbG) mwbG.value = clampMwb(curRgb.g);
+          if (mwbB) mwbB.value = clampMwb(curRgb.b);
           syncLabels();
           if (mwbEn) { mwbEn.checked = true; applyMwb(true); }
           grabBtn.disabled = false;

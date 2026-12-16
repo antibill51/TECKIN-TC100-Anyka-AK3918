@@ -82,16 +82,20 @@
                                 <label for="awb_mwb_en">Manual WB gains (direct ISP, instant)</label>
                             </div>
                             <div class="columns is-mobile is-multiline">
-                                <div class="column is-half">
+                                <div class="column is-one-third">
                                     <label class="label is-small" for="awb_mwb_r">Red gain (<span id="awb_mwb_r_val">256</span>)</label>
-                                    <input class="slider is-fullwidth is-small" id="awb_mwb_r" type="range" min="100" max="1024" step="2" value="256">
+                                    <input class="slider is-fullwidth is-small" id="awb_mwb_r" type="range" min="64" max="1536" step="2" value="256">
                                 </div>
-                                <div class="column is-half">
+                                <div class="column is-one-third">
+                                    <label class="label is-small" for="awb_mwb_g">Green gain (<span id="awb_mwb_g_val">256</span>)</label>
+                                    <input class="slider is-fullwidth is-small" id="awb_mwb_g" type="range" min="64" max="1536" step="2" value="256">
+                                </div>
+                                <div class="column is-one-third">
                                     <label class="label is-small" for="awb_mwb_b">Blue gain (<span id="awb_mwb_b_val">256</span>)</label>
-                                    <input class="slider is-fullwidth is-small" id="awb_mwb_b" type="range" min="100" max="1024" step="2" value="256">
+                                    <input class="slider is-fullwidth is-small" id="awb_mwb_b" type="range" min="64" max="1536" step="2" value="256">
                                 </div>
                             </div>
-                            <p class="help">Sets <code>ISP_SET_MWB</code> directly (G=256) without restarting RTSP. Uncheck to return to automatic mode.</p>
+                            <p class="help">Sets <code>ISP_SET_MWB</code> directly (R/G/B) without restarting RTSP. Uncheck to return to automatic mode.</p>
                         </div>
                         <div class="columns is-multiline">
                             <div class="column is-half">

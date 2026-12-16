@@ -984,17 +984,20 @@ if [ -n "$F_cmd" ]; then
     ;;
 
   awb_info)
-    _awb_isp=1; _awb_man=1; _awb_stb=60; _awb_max=1536
+    _awb_isp=1; _awb_man=1; _awb_stb=60; _awb_max=1536; _awb_lck=0
     if [ -r /mnt/config/rtsp.env ]; then
       while IFS= read -r _al || [ -n "$_al" ]; do
         case "$_al" in
           RTSP_ISPAWB=*) _av="${_al#*=}"; _av="${_av#\"}"; _av="${_av%\"}"; case "$_av" in 0|1) _awb_isp="$_av" ;; esac ;;
           RTSP_AWB_MANUAL=*) _av="${_al#*=}"; _av="${_av#\"}"; _av="${_av%\"}"; case "$_av" in 0|1) _awb_man="$_av" ;; esac ;;
+          RTSP_AWB_LOCK=*) _av="${_al#*=}"; _av="${_av#\"}"; _av="${_av%\"}"; case "$_av" in 0|1) _awb_lck="$_av" ;; esac ;;
           RTSP_ISP_AWB_STABLE=*) _av="${_al#*=}"; _av="${_av#\"}"; _av="${_av%\"}"; case "$_av" in ''|*[!0-9]*) ;; *) [ "$_av" -le 1000 ] && _awb_stb="$_av" ;; esac ;;
           RTSP_AWB_MAX=*) _av="${_al#*=}"; _av="${_av#\"}"; _av="${_av%\"}"; case "$_av" in ''|*[!0-9]*) ;; *) [ "$_av" -ge 256 ] && [ "$_av" -le 4096 ] && _awb_max="$_av" ;; esac ;;
         esac
       done < /mnt/config/rtsp.env
     fi
+    [ -f /tmp/tc100_awb_lock ] && _awb_lck=1
+    if [ "$_awb_lck" = 1 ]; then _awb_lck_js=true; else _awb_lck_js=false; fi
     if [ "$_awb_isp" = 0 ]; then _awb_mode="software"
     elif [ "$_awb_man" = 0 ]; then _awb_mode="auto"
     else _awb_mode="manual"; fi
@@ -1004,8 +1007,8 @@ if [ -n "$F_cmd" ]; then
       case "$_dl" in *rex=*) _t="${_dl#*rex=}"; _t="${_t%% *}"; case "$_t" in ''|*[!0-9]*) ;; *) _awb_rex="$_t" ;; esac ;; esac
       case "$_dl" in *bex=*) _t="${_dl#*bex=}"; _t="${_t%% *}"; case "$_t" in ''|*[!0-9]*) ;; *) _awb_bex="$_t" ;; esac ;; esac
     fi
-    printf '{"mode":"%s","isp_awb":%s,"awb_manual":%s,"isp_awb_stable":%s,"awb_max":%s,"rex":%s,"bex":%s}\n' \
-      "$_awb_mode" "$_awb_isp" "$_awb_man" "$_awb_stb" "$_awb_max" "$_awb_rex" "$_awb_bex"
+    printf '{"mode":"%s","isp_awb":%s,"awb_manual":%s,"locked":%s,"isp_awb_stable":%s,"awb_max":%s,"rex":%s,"bex":%s}\n' \
+      "$_awb_mode" "$_awb_isp" "$_awb_man" "$_awb_lck_js" "$_awb_stb" "$_awb_max" "$_awb_rex" "$_awb_bex"
     ;;
 
   sysusage)

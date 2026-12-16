@@ -276,11 +276,41 @@
       rewrite_config /mnt/config/rtsp.env RTSP_AWB_MANUAL "$_awbm" || true
       rewrite_config /mnt/config/rtsp.env RTSP_ISP_AWB_STABLE "$_awbs" || true
       rewrite_config /mnt/config/rtsp.env RTSP_AWB_MAX "$_awbmax" || true
+      rewrite_config /mnt/config/rtsp.env RTSP_AWB_LOCK 0 || true
+      rewrite_config /mnt/config/rtsp.env RTSP_AWB_GREY 1 || true
+      rm -f /tmp/tc100_awb_lock
       schedule_rtsp_restart
       if wants_json_response; then
         json_body_ok "White balance settings updated. RTSP restarting..."
       else
         echo "White balance settings updated. RTSP restarting...<br/>"
+      fi
+    ;;
+
+    lock_awb)
+      _lock=$(normalize_bool "${F_lock:-1}")
+      if [ "$_lock" = "1" ]; then
+        rewrite_config /mnt/config/rtsp.env RTSP_ISPAWB 1 || true
+        rewrite_config /mnt/config/rtsp.env RTSP_AWB_MANUAL 1 || true
+        rewrite_config /mnt/config/rtsp.env RTSP_AWB_GREY 0 || true
+        rewrite_config /mnt/config/rtsp.env RTSP_AWB_LOCK 1 || true
+        : > /tmp/tc100_awb_lock
+        _msg="White balance locked (instant)."
+      else
+        case "${F_awb_mode}" in
+          auto) _awbm=0 ;;
+          *) _awbm=1 ;;
+        esac
+        rewrite_config /mnt/config/rtsp.env RTSP_AWB_LOCK 0 || true
+        rewrite_config /mnt/config/rtsp.env RTSP_AWB_GREY 1 || true
+        rewrite_config /mnt/config/rtsp.env RTSP_AWB_MANUAL "$_awbm" || true
+        rm -f /tmp/tc100_awb_lock
+        _msg="White balance unlocked."
+      fi
+      if wants_json_response; then
+        json_body_ok "$_msg"
+      else
+        echo "$_msg<br/>"
       fi
     ;;
 

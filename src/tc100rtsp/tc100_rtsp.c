@@ -709,7 +709,7 @@ static int awb_loaded_mr, awb_loaded_mg, awb_loaded_mb, awb_saved_mwb, awb_saved
  * 1618 kbit/s all night against 650 after a start at night). The day gains are kept and used again at dawn. Nothing is
  * saved to awb.state at night. RTSP_AWB_NIGHT=0 keeps the 3.0.1 behaviour (the loop only stops measuring). */
 #define AWB_DAY_EX_MAX 900	/* a day state above this extra gain (x3.5) is not loaded: see awb_state_load */
-static int awb_night_on = 1, awb_paused, awb_day_r = 256, awb_day_b = 256, awb_warm;
+static int awb_night_on = 1, awb_paused, awb_locked, awb_day_r = 256, awb_day_b = 256, awb_warm;
 /* AWB-SHORTDAY (2026-12-02): a day shorter than this after a night (a lamp switched on in the room at night, the
  * IPCAM2 on 12-01: 4 min of "day", the loop tuned to the lamp) does not replace the day gains kept for the morning.
  * RTSP_AWB_SHORT_DAY=<seconds>, 0 = the 3.2.2 behaviour (the gains of any day are kept). */
@@ -891,7 +891,7 @@ static void awb_state_load(void)
 	fclose(f);
 }
 
-static void awb_state_save(void)
+static void awb_state_save_ex(int force)
 {
 	static time_t last_save;
 	time_t now;
@@ -902,9 +902,9 @@ static void awb_state_save(void)
 	if (!awb_state_on || (awb_night_on && (bw_want || awb_paused))) return;	/* AWB-NIGHT: never at night */
 	if (dr < 0) dr = -dr;
 	if (db < 0) db = -db;
-	if (dr < 8 && db < 8 && !need_mwb) return;
+	if (!force && dr < 8 && db < 8 && !need_mwb) return;
 	now = time(NULL);
-	if (last_save && now - last_save < 120) return;
+	if (!force && last_save && now - last_save < 120) return;
 	last_save = now;
 	n = snprintf(buf, sizeof buf, "%d %d %d %d %d %d %lld\n",
 	             ex_r, ex_b, mwb_r, mwb_g, mwb_b, bw_want, (long long)now);
@@ -914,6 +914,62 @@ static void awb_state_save(void)
 		awb_saved_b = ex_b;
 		awb_saved_mwb = awb_manual && mwb_r > 0;
 		awb_saved_bw = bw_want;
+	}
+}
+
+static void awb_state_save(void) { awb_state_save_ex(0); }
+
+static int awb_env_flag(const char *key, int defval)
+{
+	FILE *f = fopen("/mnt/config/rtsp.env", "r");
+	size_t klen = strlen(key);
+	char line[128];
+
+	if (f) {
+		int found = -1;
+		while (fgets(line, sizeof line, f)) {
+			if (strncmp(line, key, klen) == 0 && line[klen] == '=') {
+				const char *v = line + klen + 1;
+				if (*v == '"') v++;
+				found = (v[0] == '0') ? 0 : 1;
+			}
+		}
+		fclose(f);
+		if (found >= 0) return found;
+	}
+	{ const char *e = getenv(key); if (e && *e) return e[0] != '0'; }
+	return defval;
+}
+
+static void awb_lock_poll(int bw)
+{
+	int want = !access("/tmp/tc100_awb_lock", F_OK);
+
+	if (want == awb_locked) return;
+	awb_locked = want;
+	if (want) {
+		awb_manual = 1;
+		awb_grey = 0;
+		if (!bw && !awb_paused) {
+			mwb_r = mwb_g = mwb_b = 0;
+			if (awb_manual_on() == 0) {
+				ex_r = ex_b = 256;
+				awb_hw_set();
+				awb_state_save_ex(1);
+				LOG("white balance: locked at gains r %d g %d b %d\n", mwb_r, mwb_g, mwb_b);
+			}
+		}
+	} else {
+		awb_manual = awb_env_flag("RTSP_AWB_MANUAL", 1);
+		awb_grey = awb_env_flag("RTSP_AWB_GREY", 1);
+		mwb_r = mwb_g = mwb_b = 0;
+		ex_r = ex_b = 256;
+		if (!bw && !awb_paused) {
+			unsigned short t = 1;	/* WB_OPS_TYPE_AUTO */
+			ioctl(awb_fd, ISP_SET_WB_TYPE, &t);
+			awb_hw_set();
+		}
+		LOG("white balance: unlocked (%s)\n", awb_manual ? "manual after warm-up" : "ISP automatic");
 	}
 }
 
@@ -928,6 +984,7 @@ static void awb_hw_init(void)
 	{ const char *sd = getenv("RTSP_AWB_SHORT_DAY"); if (sd && *sd) { int n = atoi_(sd); if (n >= 0 && n <= 86400) awb_short_day_s = n; } }
 	{ static int first = 1; if (first) { first = 0; awb_paused = 0; awb_day_r = awb_day_b = 256; } }	/* kept across the re-init of a parameter set switch */
 	{ const char *ea = getenv("RTSP_ISP_AWB_STABLE"); if (ea && *ea) { int n = atoi_(ea); if (n >= 0 && n <= 1000) awb_stable_want = n; } }
+	{ const char *el = getenv("RTSP_AWB_LOCK"); if (el && el[0] == '1') { awb_locked = 1; awb_grey = 0; wfile("/tmp/tc100_awb_lock", "1\n", 2); } }
 	awb_hw = 0;
 	if (e && e[0] == '0') return;	/* RTSP_ISPAWB=0: software white balance */
 	if ((awb_fd = open("/dev/isp_char", O_RDWR)) < 0 || ioctl(awb_fd, ISP_GET_AWB_EX, &awb0) < 0) {
@@ -1683,6 +1740,13 @@ static void post_awb_sample(const unsigned char *uv, int bw)
 		return;
 	}
 	if (awb_hw == 1 && awb_paused) awb_day_resume();
+	if (awb_hw == 1) {
+		awb_lock_poll(bw);
+		if (awb_locked) {
+			if (++chk >= 20) { chk = 0; awb_attr_apply(); }
+			return;
+		}
+	}
 	if (awb_hw == 1 && hold > 0) {	/* AU-25: during the hold after a gain change the sample is not used: no 8100 reads of */
 		/* uncached memory for it. The two counters below run as before; the brightness reference starts again after
 		 * the hold (the luma of the hold is not measured, so no jump can be seen across it) */

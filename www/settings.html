@@ -73,9 +73,11 @@
                         <div class="box dn-live">
                             <div class="tags mb-1">
                                 <span class="tag is-light">Live gains (R / B): <b id="awb_live_gains">–</b></span>
+                                <span class="tag is-light" id="awb_lock_status">Unlocked</span>
                                 <button class="button is-light is-small ml-2" type="button" id="awb_refresh">Refresh</button>
+                                <button class="button is-warning is-small ml-2" type="button" id="awb_lock_toggle">Lock current WB</button>
                             </div>
-                            <p class="help">Useful in ISP auto mode to read the current red/blue balance.</p>
+                            <p class="help">Lock current WB freezes the ISP red/green/blue gains immediately without restarting RTSP.</p>
                         </div>
                         <div class="columns is-multiline">
                             <div class="column is-half">

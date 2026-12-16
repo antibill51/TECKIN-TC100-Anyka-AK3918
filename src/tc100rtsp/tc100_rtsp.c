@@ -526,7 +526,7 @@ static void sscanf_4(const char *s, int *o)	/* "x1,y1,x2,y2" */
  *   (rtspserver.conf osdenabled / osdtext / [0] osdx osdy osdfontsize): burned in before the encoder, like the vendor ISP */
 static unsigned char ylut[256], ulut[256], vlut[256];
 static int p_ytune, p_hue, p_tune, p_bri, p_con, p_sat, p_mask[4][4], p_mcol = 16, p_osd, p_osdx = 20, p_osdy = 24, p_osdsz = 32;
-static int p_awb = 1, p_du, p_dv;
+static int p_awb = 1;
 static char p_fmt[64] = "%H:%M:%S %d.%m.%Y";
 
 static int clampi(int v) { return v < 0 ? 0 : v > 255 ? 255 : v; }
@@ -594,8 +594,8 @@ static void post_luts(void)
 	p_ytune = sw && (p_bri || p_con);
 	for (i = 0; i < 256; i++) {
 		ylut[i] = (unsigned char)(p_ytune ? clampi((i - 128) * cf / 100 + 128 + p_bri * 2) : i);
-		ulut[i] = (unsigned char)clampi(128 + (i - 128) * (sw ? sf : 100) / 100 - p_du);
-		vlut[i] = (unsigned char)clampi(128 + (i - 128) * (sw ? sf : 100) / 100 - p_dv);
+		ulut[i] = (unsigned char)clampi(128 + (i - 128) * (sw ? sf : 100) / 100);
+		vlut[i] = (unsigned char)clampi(128 + (i - 128) * (sw ? sf : 100) / 100);
 	}
 	lut_y_id = lut_id(ylut); lut_uv_id = lut_id(ulut) && lut_id(vlut);
 }
@@ -686,7 +686,7 @@ static int awb_hw = -1, awb_fd = -1, ex_r = 256, ex_b = 256;	/* awb_hw: -1 not t
 /* AWB-06 (2026-12-16): the grey-world loop assumed a grey scene: on a green garden it pushed the extra red / blue gains to x1.7 / x1.9
  * (awb_max 1536 = x6) and the picture came out grey and dull (live test: gains 276/262/278 green, 330/262/340 natural,
  * 392/262/456 grey). The extra gain stays within x1.33 (340) and its floor mirrors it (65536 / awb_max). */
-static int awb_max = 340, awb_grey = 1, awb_state_on = 1, awb_saved_r = 256, awb_saved_b = 256, awb_last_tu, awb_last_tv;
+static int awb_grey = 1, awb_state_on = 1, awb_saved_r = 256, awb_saved_b = 256, awb_last_tu, awb_last_tv;
 static struct isp_awb_ex awb0;
 
 /* AWB-05 (2026-11-14): the ISP's own automatic white balance recomputes its gains every few frames and swung the colour
@@ -823,19 +823,6 @@ static void awb_manual_start(void)
 	}
 }
 
-/* AWB-04 (2026-11-14): the ISP's own white balance changed its colour-temperature region (and with it the colour matrix)
- * after only 2 frames of a 12 % majority (tuning file: colortemp_stable_cnt_thresh 2): under lamp or mixed light it jumped
- * between regions 25 times a minute, the tint cycle the owner saw on both cameras. That one field is both the frame count
- * and the majority margin ((128 + n + 13) / 128); n = 60 kept both cameras on one region for minutes (live test). It is
- * raised to RTSP_ISP_AWB_STABLE (default 60, 0 = keep the tuning file's) at start and checked every 10 s, because the ISP
- * loads its tuning again when the day / night parameter set changes. */
-struct isp_awb_attr {
-	unsigned short g_weight[16], y_low, y_high, err_est, gr_low[10], gb_low[10], gr_high[10], gb_high[10], rb_low[10],
-		rb_high[10], auto_wb_step, total_cnt_thresh, stable, envi[10];
-};
-#define ISP_SET_AWB _IOW('I', 85, int)
-#define ISP_GET_AWB _IOR('I', 86, int)
-static int awb_stable_want = 60;
 static void awb_cur_save(void)
 {
 	int r = 0, g = 0, b = 0;
@@ -864,9 +851,6 @@ static void awb_cur_save(void)
 
 static void awb_attr_apply(void)
 {
-	struct isp_awb_attr a;
-	static int logged;
-
 	if (awb_fd < 0) return;
 	awb_cur_save();
 	if ((awb_mwb_fixed || (awb_manual && mwb_r)) && !awb_paused && !(awb_night_on && bw_want)) {	/* AWB-05: the tuning reloaded with a parameter set puts the ISP back in automatic */
@@ -880,12 +864,6 @@ static void awb_attr_apply(void)
 			}
 		}
 	}
-	if (awb_stable_want <= 0) return;
-	memset(&a, 0, sizeof a);
-	if (ioctl(awb_fd, ISP_GET_AWB, &a) < 0 || a.stable >= awb_stable_want) return;
-	if (!logged++) LOG("white balance: ISP colour-temperature hysteresis %u -> %d frames\n", a.stable, awb_stable_want);
-	a.stable = (unsigned short)awb_stable_want;
-	ioctl(awb_fd, ISP_SET_AWB, &a);
 }
 
 static const char *awb_next_tok(const char *s)
@@ -924,7 +902,7 @@ static void awb_state_load(void)
 		 * state and drops the polluted ones that 3.0.1 / 3.0.2-rc1 left in awb.state. */
 		if ((awb_night_on && sbw == 1) || r > AWB_DAY_EX_MAX || b > AWB_DAY_EX_MAX) {
 			if (r >= 128 && b >= 128) LOG("white balance: saved state ignored (%s: rex %d bex %d)\n", sbw == 1 ? "saved at night" : "implausible for day", r, b);
-		} else if (r >= 128 && r <= awb_max && b >= 128 && b <= awb_max) {
+		} else if (r >= 128 && r <= AWB_DAY_EX_MAX && b >= 128 && b <= AWB_DAY_EX_MAX) {
 			time_t now = time(NULL);
 			int recent = sts > 0 && ((now >= 1700000000L && sts >= 1700000000L && now >= sts && now - sts <= AWB_STATE_MAX_AGE) ||
 			                         (now < 1700000000L && sts >= 1700000000L) ||
@@ -1034,8 +1012,6 @@ static void awb_mwb_poll(int bw)
 		awb_mwb_r = r; awb_mwb_g = g; awb_mwb_b = b;
 		awb_mwb_fixed = 1;
 		if (awb_hw == 0) awb_hw_init();
-		p_du = p_dv = 0;
-		post_luts();
 		if (awb_hw == 1 && !bw && !awb_paused) {
 			unsigned short t = 0;
 			if (ioctl(awb_fd, ISP_SET_WB_TYPE, &t) == 0) awb_hw_set();
@@ -1043,7 +1019,7 @@ static void awb_mwb_poll(int bw)
 		}
 	} else if (awb_mwb_fixed) {
 		awb_mwb_fixed = 0;
-		awb_manual = awb_env_flag("RTSP_AWB_MANUAL", 1);
+		awb_manual = 1;
 		awb_grey = awb_env_flag("RTSP_AWB_GREY", 1);
 		mwb_r = mwb_g = mwb_b = 0;
 		ex_r = ex_b = 256;
@@ -1058,16 +1034,14 @@ static void awb_mwb_poll(int bw)
 
 static void awb_hw_init(void)
 {
-	const char *e = getenv("RTSP_ISPAWB"), *em = getenv("RTSP_AWB_MAX"), *eg = getenv("RTSP_AWB_GREY"), *es = getenv("RTSP_AWB_STATE");
+	const char *eg = getenv("RTSP_AWB_GREY"), *es = getenv("RTSP_AWB_STATE");
 	int mr = 0, mg = 0, mb = 0;
 
-	if (em && *em) { int m = atoi_(em); if (m >= 256 && m <= 4096) awb_max = m; }
 	if (eg && eg[0] == '0') awb_grey = 0;
 	if (es && es[0] == '0') awb_state_on = 0;
 	{ const char *en = getenv("RTSP_AWB_NIGHT"); awb_night_on = !(en && en[0] == '0'); }
 	{ const char *sd = getenv("RTSP_AWB_SHORT_DAY"); if (sd && *sd) { int n = atoi_(sd); if (n >= 0 && n <= 86400) awb_short_day_s = n; } }
 	{ static int first = 1; if (first) { first = 0; awb_paused = 0; awb_day_r = awb_day_b = 256; } }	/* kept across the re-init of a parameter set switch */
-	{ const char *ea = getenv("RTSP_ISP_AWB_STABLE"); if (ea && *ea) { int n = atoi_(ea); if (n >= 0 && n <= 1000) awb_stable_want = n; } }
 	if (awb_mwb_read("/tmp/tc100_awb_mwb", &mr, &mg, &mb) == 0 ||
 	    awb_mwb_read(CONF "awb_mwb.conf", &mr, &mg, &mb) == 0) {
 		char buf[48];
@@ -1076,9 +1050,8 @@ static void awb_hw_init(void)
 		if (n > 0 && n < (int)sizeof buf) wfile("/tmp/tc100_awb_mwb", buf, (size_t)n);
 	}
 	awb_hw = 0;
-	if (!awb_mwb_fixed && !awb_env_flag("RTSP_ISPAWB", 1)) return;	/* RTSP_ISPAWB=0: software white balance */
 	if ((awb_fd = open("/dev/isp_char", O_RDWR)) < 0 || ioctl(awb_fd, ISP_GET_AWB_EX, &awb0) < 0) {
-		LOG("white balance: the ISP has no extra gains (%s): software\n", strerror(errno));
+		LOG("white balance: the ISP has no extra gains (%s): disabled\n", strerror(errno));
 		if (awb_fd >= 0) close(awb_fd);
 		awb_fd = -1;
 		return;
@@ -1090,7 +1063,7 @@ static void awb_hw_init(void)
 	for (int i = 0; i < 10; i++) if (awb0.c[i].rex <= 0 || awb0.c[i].bex <= 0) { awb0.c[i].rex = 256; awb0.c[i].bex = 256; }
 	awb_state_load();
 	if (bw_want && awb_night_on) awb_night_pause();	/* a start or a re-init at night: ISP automatic, the gains of the day wait for the morning */
-	if (awb_hw_set() < 0) { LOG("white balance: the ISP refused its extra gains: software\n"); close(awb_fd); awb_fd = -1; return; }
+	if (awb_hw_set() < 0) { LOG("white balance: the ISP refused its extra gains: disabled\n"); close(awb_fd); awb_fd = -1; return; }
 	awb_hw = 1;
 	if (awb_mwb_fixed) {
 		if (!awb_paused) {
@@ -1099,10 +1072,8 @@ static void awb_hw_init(void)
 			LOG("white balance: manual gains r %d g %d b %d\n", awb_mwb_r, awb_mwb_g, awb_mwb_b);
 		}
 		awb_attr_apply();
-		p_du = p_dv = 0; post_luts();
 		return;
 	}
-	{ const char *ma = getenv("RTSP_AWB_MANUAL"); if (ma && ma[0] == '0') awb_manual = 0; }
 	if (awb_manual && !mwb_r && awb_loaded_mr && awb_paused) {
 		mwb_r = awb_loaded_mr; mwb_g = awb_loaded_mg; mwb_b = awb_loaded_mb;	/* kept for the morning */
 	} else if (awb_manual && !mwb_r && awb_loaded_mr) {
@@ -1121,9 +1092,8 @@ static void awb_hw_init(void)
 	 * sample the ISP still shows its seed gains (r 429 g 418 b 256 on the .11, 2026-11-14; its converged result was about
 	 * r 291-360 g 264 b 301-461), and the loop then needed 2 minutes to bring the picture back to neutral */
 	awb_attr_apply();
-	p_du = p_dv = 0; post_luts();
-	LOG("white balance: in the ISP (extra gains max %d, grey filter %d, tuning file %s)\n",
-	    awb_max, awb_grey, awb0.c[0].rmax == 0xffff ? "without them" : "with them");
+	LOG("white balance: in the ISP (grey filter %d, tuning file %s)\n",
+	    awb_grey, awb0.c[0].rmax == 0xffff ? "without them" : "with them");
 }
 
 /* The sensor runs at 25 fps; frames above the stream rate cost ISP work, memory bandwidth and a dequeue each. Once
@@ -1834,19 +1804,20 @@ static void post_awb_sample(const unsigned char *uv, int bw)
 	if (tune_dirty) { tune_hw_apply(); ispx_apply(); }
 	if (!p_awb) return;
 	if (awb_hw < 0) awb_hw_init();
-	if (awb_hw == 1 && bw) {	/* black and white (night): no colour to measure */
+	if (awb_hw != 1) return;
+	if (bw) {	/* black and white (night): no colour to measure */
 		settled = 0;
 		if (awb_night_on && !awb_paused) awb_night_pause();
 		return;
 	}
-	if (awb_hw == 1 && awb_paused) awb_day_resume();
+	if (awb_paused) awb_day_resume();
 	awb_mwb_poll(bw);
-	if (awb_hw == 1 && !(chk & 3)) awb_cur_save();
+	if (!(chk & 3)) awb_cur_save();
 	if (awb_mwb_fixed) {
-		if (awb_hw == 1 && ++chk >= 20) { chk = 0; awb_attr_apply(); }
+		if (++chk >= 20) { chk = 0; awb_attr_apply(); }
 		return;
 	}
-	if (awb_hw == 1 && hold > 0) {	/* AU-25: during the hold after a gain change the sample is not used: no 8100 reads of */
+	if (hold > 0) {	/* AU-25: during the hold after a gain change the sample is not used: no 8100 reads of */
 		/* uncached memory for it. The two counters below run as before; the brightness reference starts again after
 		 * the hold (the luma of the hold is not measured, so no jump can be seen across it) */
 		if (++chk >= 20) { chk = 0; awb_attr_apply(); }	/* every 10 s (AWB-04) */
@@ -1880,7 +1851,7 @@ static void post_awb_sample(const unsigned char *uv, int bw)
 		/* use the mid-luma grey-world subset when enough neutral-ish pixels exist (>= 5% of grid) */
 		if (ng >= n / 20 && ng > 0) { su = gu; sv = gv; n = ng; }
 	}
-	if (awb_hw == 1) {	/* the ISP's picture itself is measured: move its gains until the mean is grey */
+	{	/* the ISP's picture itself is measured: move its gains until the mean is grey */
 		int tu = (int)((su + n / 2) / n) - 128, tv = (int)((sv + n / 2) / n) - 128, r = ex_r, b = ex_b;
 
 		awb_last_tu = tu; awb_last_tv = tv;
@@ -1919,7 +1890,8 @@ static void post_awb_sample(const unsigned char *uv, int bw)
 				r = r < rlo ? rlo : r > rhi ? rhi : r;
 				b = b < blo ? blo : b > bhi ? bhi : b;
 			} else {
-				int lo = 65536 / awb_max; lo = lo < 128 ? 128 : lo; r = r < lo ? lo : r > awb_max ? awb_max : r; b = b < lo ? lo : b > awb_max ? awb_max : b;
+				r = r < 192 ? 192 : r > 340 ? 340 : r;
+				b = b < 192 ? 192 : b > 340 ? 340 : b;
 			}
 			if (r != ex_r || b != ex_b) { ex_r = r; ex_b = b; awb_hw_set(); hold = AWB_HOLD; }
 			if (tu >= -2 && tu <= 2 && tv >= -2 && tv <= 2) {
@@ -1930,15 +1902,6 @@ static void post_awb_sample(const unsigned char *uv, int bw)
 		}
 		if (dbg_on) LOG("AWB u %d v %d (ng %d) -> rgain_ex %d bgain_ex %d\n", tu, tv, ng, ex_r, ex_b);
 		return;
-	}
-	{
-		int tu = (int)((su + n / 2) / n) - 128, tv = (int)((sv + n / 2) / n) - 128, ou = p_du, ov = p_dv;
-
-		awb_last_tu = tu; awb_last_tv = tv;
-		tu = tu > 85 ? 85 : tu < -85 ? -85 : tu;
-		tv = tv > 85 ? 85 : tv < -85 ? -85 : tv;
-		p_du += (tu - p_du + (tu > p_du ? 2 : -2)) / 4; p_dv += (tv - p_dv + (tv > p_dv ? 2 : -2)) / 4;
-		if (p_du != ou || p_dv != ov) post_luts();
 	}
 }
 
@@ -1962,7 +1925,7 @@ static void post_copy(unsigned char *dst, const unsigned char *src)
 	else if (dst != src) memcpy(dst, src, W * H);
 	src += W * H; dst += W * H;
 	if (p_hue) { for (i = 0; i < n; i += 2) { dst[i] = ulut[src[i]]; dst[i + 1] = vlut[src[i + 1]]; hue_pair(&dst[i], &dst[i + 1]); } }
-	else if ((p_awb || p_tune) && !lut_uv_id) lut4((uint32_t *)dst, (const uint32_t *)src, n / 4, ulut, vlut);
+	else if (p_tune && !lut_uv_id) lut4((uint32_t *)dst, (const uint32_t *)src, n / 4, ulut, vlut);
 	else if (dst != src) memcpy(dst, src, n);
 }
 
@@ -1983,7 +1946,7 @@ static void post_sub_copy(unsigned char *dst, const unsigned char *src)
 	else if (dst != src) memcpy(dst, src, SW * SH);
 	src += SW * SH; dst += SW * SH;
 	if (p_hue) { for (i = 0; i < n; i += 2) { dst[i] = ulut[src[i]]; dst[i + 1] = vlut[src[i + 1]]; hue_pair(&dst[i], &dst[i + 1]); } }
-	else if ((p_awb || p_tune) && !lut_uv_id) lut4((uint32_t *)dst, (const uint32_t *)src, n / 4, ulut, vlut);
+	else if (p_tune && !lut_uv_id) lut4((uint32_t *)dst, (const uint32_t *)src, n / 4, ulut, vlut);
 	else if (dst != src) memcpy(dst, src, n);
 }
 
@@ -1997,7 +1960,7 @@ static void dirty_reset(void) { dirty_y0 = 1 << 30; dirty_y1 = 0; }
 static void dclean(void *a, unsigned long n);
 static void dm_clean(unsigned char *p, int w, int h, int bw)
 {
-	int luma = p_ytune && !lut_y_id, chroma = bw || p_hue || ((p_awb || p_tune) && !lut_uv_id);
+	int luma = p_ytune && !lut_y_id, chroma = bw || p_hue || (p_tune && !lut_uv_id);
 	int y0 = dirty_y0, y1 = dirty_y1 > h ? h : dirty_y1;
 
 	if (luma) dclean(p, (unsigned long)w * h);
@@ -4659,7 +4622,7 @@ static void cfg_reload(double tn)
 		ch[i] = m != mt[i] || z != sz[i];
 		mt[i] = m; sz[i] = z;
 	}
-	{ int a = access(CONF "awb.off", F_OK) ? 1 : 0; if (a != p_awb) { p_awb = a; if (!a) { p_du = p_dv = 0; if (awb_hw == 1) { ex_r = ex_b = 256; awb_hw_set(); } } pic = 1; } }
+	{ int a = access(CONF "awb.off", F_OK) ? 1 : 0; if (a != p_awb) { p_awb = a; if (!a && awb_hw == 1) { ex_r = ex_b = 256; awb_hw_set(); } pic = 1; } }
 	if (pic || ch[0] || ch[1] || ch[2]) post_apply();
 	if (ch[0]) {
 		char v[16];

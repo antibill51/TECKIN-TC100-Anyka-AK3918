@@ -72,14 +72,6 @@
         _qps="$(sanitize_int_range "$F_qp_skip0" 0 2 1)"
         rewrite_config /mnt/config/rtsp.env RTSP_QP_SKIP "$_qps" || true
       fi
-      if [ "$stream_idx" = "0" ] && [ -n "${F_awb_manual0:-}" ]; then
-        _awbm="$(sanitize_int_range "$F_awb_manual0" 0 1 1)"
-        rewrite_config /mnt/config/rtsp.env RTSP_AWB_MANUAL "$_awbm" || true
-      fi
-      if [ "$stream_idx" = "0" ] && [ -n "${F_isp_awb_stable0:-}" ]; then
-        _awbs="$(sanitize_int_range "$F_isp_awb_stable0" 0 1000 60)"
-        rewrite_config /mnt/config/rtsp.env RTSP_ISP_AWB_STABLE "$_awbs" || true
-      fi
 
       # tc100_rtsp reads bit rate, codec, QP range (main stream, both streams) and keyframe interval at its start
       # (a range with the maximum below the minimum is ignored by rtsp-launch.sh)
@@ -262,28 +254,6 @@
         _it_msg="Image tuning $( [ "$_it_want" = 1 ] && echo enabled || echo disabled ); applied within a few seconds."
       fi
       if wants_json_response; then json_body_ok "$_it_msg"; else echo "$_it_msg<br/>"; fi
-    ;;
-
-    set_awb)
-      case "${F_awb_mode}" in
-        auto) _ispa=1; _awbm=0 ;;
-        software) _ispa=0; _awbm=1 ;;
-        *) _ispa=1; _awbm=1 ;;
-      esac
-      _awbs="$(sanitize_int_range "${F_isp_awb_stable}" 0 1000 60)"
-      _awbmax="$(sanitize_int_range "${F_awb_max}" 256 4096 340)"
-      rewrite_config /mnt/config/rtsp.env RTSP_ISPAWB "$_ispa" || true
-      rewrite_config /mnt/config/rtsp.env RTSP_AWB_MANUAL "$_awbm" || true
-      rewrite_config /mnt/config/rtsp.env RTSP_ISP_AWB_STABLE "$_awbs" || true
-      rewrite_config /mnt/config/rtsp.env RTSP_AWB_MAX "$_awbmax" || true
-      rewrite_config /mnt/config/rtsp.env RTSP_AWB_GREY 1 || true
-      rm -f /tmp/tc100_awb_mwb /mnt/config/awb_mwb.conf
-      schedule_rtsp_restart
-      if wants_json_response; then
-        json_body_ok "White balance settings updated. RTSP restarting..."
-      else
-        echo "White balance settings updated. RTSP restarting...<br/>"
-      fi
     ;;
 
     set_awb_mwb)

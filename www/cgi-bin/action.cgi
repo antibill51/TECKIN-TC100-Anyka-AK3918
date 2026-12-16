@@ -1255,7 +1255,7 @@ if [ -n "$F_cmd" ]; then
   case "$F_cmd" in
     showlog|clearlog)
       _action_group=logs ;;
-    set_video_params|isp_pro|isp_tune|set_awb|set_awb_mwb|set_advanced_tuning|osd|image-flip|toggle-rtsp-nightvision-on|toggle-rtsp-nightvision-off|rtsp-log-on|rtsp-log-off|set_video_size)
+    set_video_params|isp_pro|isp_tune|set_awb_mwb|set_advanced_tuning|osd|image-flip|toggle-rtsp-nightvision-on|toggle-rtsp-nightvision-off|rtsp-log-on|rtsp-log-off|set_video_size)
       _action_group=video ;;
     rtsp_server_info|set_rtsp_server|set_stream_topology|set_onvif_stream_policy|set_rtsp_preset|set_rtsp_quality_profile|set_client_profile|save_known_good_profile|restore_known_good_profile|set_frigate_live)
       _action_group=stream ;;

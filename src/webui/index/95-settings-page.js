@@ -15,7 +15,9 @@
 
     dash.querySelectorAll('form').forEach(function(form) {
         form.onsubmit = function(event) { event.preventDefault(); return false; };
-        form.querySelectorAll('button[type="submit"]').forEach(function(button) { button.disabled = true; });
+        if (form.id !== 'formDayNight' && form.id !== 'formAwb') {
+            form.querySelectorAll('button[type="submit"]').forEach(function(button) { button.disabled = true; });
+        }
     });
 
     initPresenceModes(dash);
@@ -23,6 +25,7 @@
     initWireguard(dash);
     initFleet(dash);
     initAutoBackup(dash);
+    if (typeof initAwb === 'function') initAwb();
 
     function applyFullConfig(res) {
         if (!window.isHostStillActive(dash)) return;
@@ -200,12 +203,14 @@
 
             function markFormDirty(form) {
                 if (dirtyForms.indexOf(form) === -1) { dirtyForms.push(form); }
+                form.setAttribute('data-dirty', 'true');
                 updateFormSubmitButton(form);
             }
 
             function markFormClean(form) {
                 var i = dirtyForms.indexOf(form);
                 if (i !== -1) { dirtyForms.splice(i, 1); }
+                form.removeAttribute('data-dirty');
                 updateFormSubmitButton(form);
             }
 
@@ -213,6 +218,7 @@
                 var submitBtn = form.querySelector('button[type="submit"]');
                 if (!submitBtn) return;
                 var isDirty = dirtyForms.indexOf(form) !== -1;
+                if (isDirty) submitBtn.disabled = false;
                 submitBtn.classList.toggle('is-loading', form.getAttribute('aria-busy') === 'true');
                 if (isDirty) {
                     submitBtn.classList.add('has-background-warning-light');
@@ -569,7 +575,8 @@
                 if (e && e.name === 'AbortError') return;
                 console.error('Dashboard init failed', e);
                 if (!hasWarmConfig && window.isHostStillActive(dash)) {
-                    byId('settings_load_status').textContent = 'Settings could not be loaded. Reopen Settings to retry; saving is disabled.';
+                    byId('settings_load_status').textContent = 'Full settings failed to load; only standalone sections can still be saved.';
+                    try { applyFullConfig({ video: { main: {}, sub: {} }, audio: {} }); } catch (ignored) {}
                 }
             })
             .finally(function() {

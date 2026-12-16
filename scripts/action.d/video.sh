@@ -72,6 +72,14 @@
         _qps="$(sanitize_int_range "$F_qp_skip0" 0 2 1)"
         rewrite_config /mnt/config/rtsp.env RTSP_QP_SKIP "$_qps" || true
       fi
+      if [ "$stream_idx" = "0" ] && [ -n "${F_awb_manual0:-}" ]; then
+        _awbm="$(sanitize_int_range "$F_awb_manual0" 0 1 1)"
+        rewrite_config /mnt/config/rtsp.env RTSP_AWB_MANUAL "$_awbm" || true
+      fi
+      if [ "$stream_idx" = "0" ] && [ -n "${F_isp_awb_stable0:-}" ]; then
+        _awbs="$(sanitize_int_range "$F_isp_awb_stable0" 0 1000 60)"
+        rewrite_config /mnt/config/rtsp.env RTSP_ISP_AWB_STABLE "$_awbs" || true
+      fi
 
       # tc100_rtsp reads bit rate, codec, QP range (main stream, both streams) and keyframe interval at its start
       # (a range with the maximum below the minimum is ignored by rtsp-launch.sh)
@@ -117,19 +125,20 @@
         _n7200=$(_dn_get NIGHT_720P); _n7200=${_n7200:-0}
         _n720=$(normalize_bool "${F_dn_night720}")
         _irm0=$(_dn_get IR_LED_MODE); _irm0=${_irm0:-auto}
-        _msw=$(sanitize_int_range "${F_dn_min_switch:-$(_dn_get MIN_SWITCH)}" 0 3600 180)   # kept: the page has no field yet
+        _msw=$(sanitize_int_range "${F_dn_min_switch:-$(_dn_get MIN_SWITCH)}" 0 3600 180)
+        _awb_day=$(sanitize_int_range "${F_dn_awb_day_cnt:-$(_dn_get AWB_DAY_CNT)}" 0 999999999 200000)
         case "${F_dn_ir_led_mode:-$_irm0}" in off) _irm=off ;; force) _irm=force ;; *) _irm=auto ;; esac
-        # keys the page does not show (stock method white balance counts, its lock, the IR LED rest): kept as they are
+        # keys the page does not show (stock method night count, its lock, the IR LED rest): kept as they are
         # (config/parameter-catalog.json, family daynight); the daemons read them, a save must not drop them
         _dnk=""
-        for _k in AWB_DAY_CNT AWB_NIGHT_CNT VENDOR_LOCK IR_LED_REST DN_FLAP_BACKOFF DN_FLAP_WINDOW_MIN DN_FLAP_MAX_MIN DN_DAY_RESET_LUM DN_DAY_RESET_MIN; do
+        for _k in AWB_NIGHT_CNT VENDOR_LOCK IR_LED_REST DN_FLAP_BACKOFF DN_FLAP_WINDOW_MIN DN_FLAP_MAX_MIN DN_DAY_RESET_LUM DN_DAY_RESET_MIN; do
           _v=$(_dn_get "$_k")
           case "$_v" in ''|*[!0-9]*) continue ;; esac
           [ "${#_v}" -le 9 ] && _dnk="$_dnk$_k=$_v
 "
         done
-        printf 'LUMA_NIGHT=%s\nLUMA_DAY=%s\nDAYNIGHT_SOURCE=%s\nAE_NIGHT_ABOVE=%s\nAE_DAY_BELOW=%s\nNIGHT_HOLD=%s\nDAY_HOLD=%s\nVENDOR_NIGHT_LUM=%s\nVENDOR_DAY_LUM=%s\nIR_LED_MAX_ON=%s\nNIGHT_STYLE=%s\nLOWLIGHT_FPS=%s\nLOWLIGHT_FPS_VALUE=%s\nIR_LED_MODE=%s\nMIN_SWITCH=%s\nNIGHT_720P=%s\n' \
-          "$_ln" "$_ld" "$_ds" "$_an" "$_ad" "$_nh" "$_dh" "$_vn" "$_vd" "$_irs" "$_ns" "$_lf" "$_lv" "$_irm" "$_msw" "$_n720" > /mnt/config/daynight.conf
+        printf 'LUMA_NIGHT=%s\nLUMA_DAY=%s\nDAYNIGHT_SOURCE=%s\nAE_NIGHT_ABOVE=%s\nAE_DAY_BELOW=%s\nNIGHT_HOLD=%s\nDAY_HOLD=%s\nVENDOR_NIGHT_LUM=%s\nVENDOR_DAY_LUM=%s\nIR_LED_MAX_ON=%s\nNIGHT_STYLE=%s\nLOWLIGHT_FPS=%s\nLOWLIGHT_FPS_VALUE=%s\nIR_LED_MODE=%s\nMIN_SWITCH=%s\nAWB_DAY_CNT=%s\nNIGHT_720P=%s\n' \
+          "$_ln" "$_ld" "$_ds" "$_an" "$_ad" "$_nh" "$_dh" "$_vn" "$_vd" "$_irs" "$_ns" "$_lf" "$_lv" "$_irm" "$_msw" "$_awb_day" "$_n720" > /mnt/config/daynight.conf
         [ -n "$_dnk" ] && printf '%s' "$_dnk" >> /mnt/config/daynight.conf
         if [ "$_irm0" != "$_irm" ] && [ -x /mnt/scripts/common_functions.sh ]; then
           (
@@ -253,6 +262,26 @@
         _it_msg="Image tuning $( [ "$_it_want" = 1 ] && echo enabled || echo disabled ); applied within a few seconds."
       fi
       if wants_json_response; then json_body_ok "$_it_msg"; else echo "$_it_msg<br/>"; fi
+    ;;
+
+    set_awb)
+      case "${F_awb_mode}" in
+        auto) _ispa=1; _awbm=0 ;;
+        software) _ispa=0; _awbm=1 ;;
+        *) _ispa=1; _awbm=1 ;;
+      esac
+      _awbs="$(sanitize_int_range "${F_isp_awb_stable}" 0 1000 60)"
+      _awbmax="$(sanitize_int_range "${F_awb_max}" 256 4096 1536)"
+      rewrite_config /mnt/config/rtsp.env RTSP_ISPAWB "$_ispa" || true
+      rewrite_config /mnt/config/rtsp.env RTSP_AWB_MANUAL "$_awbm" || true
+      rewrite_config /mnt/config/rtsp.env RTSP_ISP_AWB_STABLE "$_awbs" || true
+      rewrite_config /mnt/config/rtsp.env RTSP_AWB_MAX "$_awbmax" || true
+      schedule_rtsp_restart
+      if wants_json_response; then
+        json_body_ok "White balance settings updated. RTSP restarting..."
+      else
+        echo "White balance settings updated. RTSP restarting...<br/>"
+      fi
     ;;
 
     set_advanced_tuning)

@@ -601,6 +601,8 @@ read_rtsp_stream_summary() {
     cfg_int smartmode0 0_smartmode 1
     cfg_int vbr0 0_vbr 0; cfg_int smart0 0_smart 0
     qp_skip0=1
+    awb_manual0=1
+    isp_awb_stable0=60
     if [ -r /mnt/config/rtsp.env ]; then
       while IFS= read -r _qpl || [ -n "$_qpl" ]; do
         case "$_qpl" in
@@ -609,6 +611,18 @@ read_rtsp_stream_summary() {
             _qpv="${_qpv#\"}" ; _qpv="${_qpv%\"}"
             _qpv="${_qpv#\'}" ; _qpv="${_qpv%\'}"
             case "$_qpv" in 0|1|2) qp_skip0="$_qpv" ;; esac
+            ;;
+          RTSP_AWB_MANUAL=*)
+            _qpv="${_qpl#RTSP_AWB_MANUAL=}"
+            _qpv="${_qpv#\"}" ; _qpv="${_qpv%\"}"
+            _qpv="${_qpv#\'}" ; _qpv="${_qpv%\'}"
+            case "$_qpv" in 0|1) awb_manual0="$_qpv" ;; esac
+            ;;
+          RTSP_ISP_AWB_STABLE=*)
+            _qpv="${_qpl#RTSP_ISP_AWB_STABLE=}"
+            _qpv="${_qpv#\"}" ; _qpv="${_qpv%\"}"
+            _qpv="${_qpv#\'}" ; _qpv="${_qpv%\'}"
+            case "$_qpv" in ''|*[!0-9]*) ;; *) [ "$_qpv" -le 1000 ] && isp_awb_stable0="$_qpv" ;; esac
             ;;
         esac
       done < /mnt/config/rtsp.env
@@ -952,20 +966,46 @@ if [ -n "$F_cmd" ]; then
     cfg_int _dn_an AE_NIGHT_ABOVE 15000; cfg_int _dn_ad AE_DAY_BELOW 3000
     cfg_int _dn_nh NIGHT_HOLD 10; cfg_int _dn_dh DAY_HOLD 60
     cfg_int _dn_vn VENDOR_NIGHT_LUM 3584; cfg_int _dn_vd VENDOR_DAY_LUM 1536; cfg_int _dn_ir IR_LED_MAX_ON 50400
+    cfg_int _dn_msw MIN_SWITCH 180; cfg_int _dn_awb_day AWB_DAY_CNT 200000
     cfg_int _dn_ns NIGHT_STYLE 1; cfg_int _dn_lf LOWLIGHT_FPS 1
     cfg_int _dn_n720 NIGHT_720P 0
     cfg_int _dn_lv LOWLIGHT_FPS_VALUE 10; case "$_dn_lv" in 15|20) ;; *) _dn_lv=10 ;; esac
     _dn_irm="$C_IR_LED_MODE"; case "$_dn_irm" in off|force) ;; *) _dn_irm=auto ;; esac
     case "$_dn_luma" in ''|*[!0-9]*) _dn_luma=null ;; esac
-    printf '{"source":"%s","luma_night":%s,"luma_day":%s,"ae_night_above":%s,"ae_day_below":%s,"night_hold":%s,"day_hold":%s,"auto":%s,"night":%s,"luma":%s,"ae_available":%s,"lumi":%s,"exp_time":%s,"a_gain":%s,"d_gain":%s,"isp_d_gain":%s,"dark_flag":%s,"index":%s,"vendor_lum":%s,"vendor_night":%s,"vendor_day":%s,"ir_max_on":%s,"night_style":%s,"lowlight_fps":%s,"lowlight_fps_value":%s,"ir_led_mode":"%s","night_720p":%s}\n' \
+    printf '{"source":"%s","luma_night":%s,"luma_day":%s,"ae_night_above":%s,"ae_day_below":%s,"night_hold":%s,"day_hold":%s,"auto":%s,"night":%s,"luma":%s,"ae_available":%s,"lumi":%s,"exp_time":%s,"a_gain":%s,"d_gain":%s,"isp_d_gain":%s,"dark_flag":%s,"index":%s,"vendor_lum":%s,"vendor_night":%s,"vendor_day":%s,"ir_max_on":%s,"min_switch":%s,"awb_day_cnt":%s,"night_style":%s,"lowlight_fps":%s,"lowlight_fps_value":%s,"ir_led_mode":"%s","night_720p":%s}\n' \
       "$_dn_src" "$_dn_ln" "$_dn_ld" "$_dn_an" "$_dn_ad" "$_dn_nh" "$_dn_dh" \
-      "$_dn_auto" "$((1 - _dn_cut))" "$_dn_luma" "$_dn_ae" "$_dn_l" "$_dn_e" "$_dn_a" "$_dn_d" "$_dn_i" "$_dn_k" "$_dn_idx" "$_dn_lum" "$_dn_vn" "$_dn_vd" "$_dn_ir" "$_dn_ns" "$_dn_lf" "$_dn_lv" "$_dn_irm" "$_dn_n720"
+      "$_dn_auto" "$((1 - _dn_cut))" "$_dn_luma" "$_dn_ae" "$_dn_l" "$_dn_e" "$_dn_a" "$_dn_d" "$_dn_i" "$_dn_k" "$_dn_idx" "$_dn_lum" "$_dn_vn" "$_dn_vd" "$_dn_ir" "$_dn_msw" "$_dn_awb_day" "$_dn_ns" "$_dn_lf" "$_dn_lv" "$_dn_irm" "$_dn_n720"
     ;;
 
   lumawb)
     load_lum_awb
     echo "$lum_value"
     echo "$awb_value"
+    ;;
+
+  awb_info)
+    _awb_isp=1; _awb_man=1; _awb_stb=60; _awb_max=1536
+    if [ -r /mnt/config/rtsp.env ]; then
+      while IFS= read -r _al || [ -n "$_al" ]; do
+        case "$_al" in
+          RTSP_ISPAWB=*) _av="${_al#*=}"; _av="${_av#\"}"; _av="${_av%\"}"; case "$_av" in 0|1) _awb_isp="$_av" ;; esac ;;
+          RTSP_AWB_MANUAL=*) _av="${_al#*=}"; _av="${_av#\"}"; _av="${_av%\"}"; case "$_av" in 0|1) _awb_man="$_av" ;; esac ;;
+          RTSP_ISP_AWB_STABLE=*) _av="${_al#*=}"; _av="${_av#\"}"; _av="${_av%\"}"; case "$_av" in ''|*[!0-9]*) ;; *) [ "$_av" -le 1000 ] && _awb_stb="$_av" ;; esac ;;
+          RTSP_AWB_MAX=*) _av="${_al#*=}"; _av="${_av#\"}"; _av="${_av%\"}"; case "$_av" in ''|*[!0-9]*) ;; *) [ "$_av" -ge 256 ] && [ "$_av" -le 4096 ] && _awb_max="$_av" ;; esac ;;
+        esac
+      done < /mnt/config/rtsp.env
+    fi
+    if [ "$_awb_isp" = 0 ]; then _awb_mode="software"
+    elif [ "$_awb_man" = 0 ]; then _awb_mode="auto"
+    else _awb_mode="manual"; fi
+    _awb_rex="null"; _awb_bex="null"
+    if [ -r /tmp/logs/daynight.log ]; then
+      _dl=$(tail -n 1 /tmp/logs/daynight.log 2>/dev/null)
+      case "$_dl" in *rex=*) _t="${_dl#*rex=}"; _t="${_t%% *}"; case "$_t" in ''|*[!0-9]*) ;; *) _awb_rex="$_t" ;; esac ;; esac
+      case "$_dl" in *bex=*) _t="${_dl#*bex=}"; _t="${_t%% *}"; case "$_t" in ''|*[!0-9]*) ;; *) _awb_bex="$_t" ;; esac ;; esac
+    fi
+    printf '{"mode":"%s","isp_awb":%s,"awb_manual":%s,"isp_awb_stable":%s,"awb_max":%s,"rex":%s,"bex":%s}\n' \
+      "$_awb_mode" "$_awb_isp" "$_awb_man" "$_awb_stb" "$_awb_max" "$_awb_rex" "$_awb_bex"
     ;;
 
   sysusage)
@@ -1488,10 +1528,10 @@ if [ -n "$F_cmd" ]; then
     fi
 
     # Feature blocks
-    printf '{"boot":{"perf_profile":"%s","service_trim":%s,"topology":"%s","lightweight_mode":%s,"security_hardening":%s},"video":{"rtsp_port":%s,"main_720":%s,"main":{"codec":%s,"profile":%s,"width":%s,"height":%s,"fps":%s,"bitrate":%s,"gop":%s,"format":"%s","minqp":%s,"maxqp":%s,"smartmode":%s,"smartgoplen":%s,"smartquality":%s,"smartstatic":%s,"maxkbps":%s,"targetkbps":%s,"vbr":%s,"smart":%s,"qp_skip":%s},"sub":{"codec":%s,"profile":%s,"width":%s,"height":%s,"fps":%s,"bitrate":%s,"gop":%s,"format":"%s","minqp":%s,"maxqp":%s,"smartmode":%s,"smartgoplen":%s,"smartquality":%s,"smartstatic":%s,"maxkbps":%s,"targetkbps":%s},"flip":%s,"rtsp_log":%s},"audio":{"samplerate":%s,"volume":%s,"codec_main":%s,"codec_sub":%s,"mic_sens":%s},"isp":{"daynight_lum":%s,"daynight_awb":%s,"nightday_lum":%s,"nightday_awb":%s},"osd":{"enabled":%s,"text":"%s","alpha":%s,"fontsize0":%s,"frontcolor":%s,"backcolor":%s,"edgecolor":%s,"x0":%s,"y0":%s},"mqtt":{"enabled":%s,"host":"%s","port":%s,"user":"%s","topic_root":"%s","discovery":%s,"discovery_prefix":"%s"},"recording":{"postrec":%s,"maxduration":%s,"reserved_mb":%s,"motion_activated":%s},"system":{"hostname":"%s","timezone":"%s","ntp_server":"%s","setup_wizard_done":%s,"gateway":"%s","reboot_schedule":{"enable":%s,"hour":%s,"min":%s,"dow":"%s"},"mem_guard":{"enable":%s,"warn_kb":%s,"crit_kb":%s,"interval":%s,"hits_warn":%s,"hits_crit":%s,"cooldown":%s}},"timelapse":{"interval":%s,"keep_days":%s},"services":{"telnet_port":%s,"sound_det_enable":%s,"sound_det_threshold":%s,"sound_det_interval":%s,"motion_sens":%s,"motion_led":%s,"motion_best_shot":%s,"motion_filter":%s,"motion_filter_global_pct":%s,"motion_filter_min_ms":%s,"motion_filter_ir_hold_s":%s,"motion_zone_1":"%s","motion_zone_2":"%s","motion_zone_3":"%s","motion_tripwire":%s,"motion_tripwire_axis":"%s","motion_tripwire_pos":%s},"telegram":{"enabled":%s,"token":"%s","token_set":%s,"chat_id":"%s"},"syslog":{"enabled":%s,"host":"%s","port":%s},"frigate":{"url":"%s","camera":"%s"},"peripherals":{"led_front":%s,"led_red":%s}}\n' \
+    printf '{"boot":{"perf_profile":"%s","service_trim":%s,"topology":"%s","lightweight_mode":%s,"security_hardening":%s},"video":{"rtsp_port":%s,"main_720":%s,"main":{"codec":%s,"profile":%s,"width":%s,"height":%s,"fps":%s,"bitrate":%s,"gop":%s,"format":"%s","minqp":%s,"maxqp":%s,"smartmode":%s,"smartgoplen":%s,"smartquality":%s,"smartstatic":%s,"maxkbps":%s,"targetkbps":%s,"vbr":%s,"smart":%s,"qp_skip":%s,"awb_manual":%s,"isp_awb_stable":%s},"sub":{"codec":%s,"profile":%s,"width":%s,"height":%s,"fps":%s,"bitrate":%s,"gop":%s,"format":"%s","minqp":%s,"maxqp":%s,"smartmode":%s,"smartgoplen":%s,"smartquality":%s,"smartstatic":%s,"maxkbps":%s,"targetkbps":%s},"flip":%s,"rtsp_log":%s},"audio":{"samplerate":%s,"volume":%s,"codec_main":%s,"codec_sub":%s,"mic_sens":%s},"isp":{"daynight_lum":%s,"daynight_awb":%s,"nightday_lum":%s,"nightday_awb":%s},"osd":{"enabled":%s,"text":"%s","alpha":%s,"fontsize0":%s,"frontcolor":%s,"backcolor":%s,"edgecolor":%s,"x0":%s,"y0":%s},"mqtt":{"enabled":%s,"host":"%s","port":%s,"user":"%s","topic_root":"%s","discovery":%s,"discovery_prefix":"%s"},"recording":{"postrec":%s,"maxduration":%s,"reserved_mb":%s,"motion_activated":%s},"system":{"hostname":"%s","timezone":"%s","ntp_server":"%s","setup_wizard_done":%s,"gateway":"%s","reboot_schedule":{"enable":%s,"hour":%s,"min":%s,"dow":"%s"},"mem_guard":{"enable":%s,"warn_kb":%s,"crit_kb":%s,"interval":%s,"hits_warn":%s,"hits_crit":%s,"cooldown":%s}},"timelapse":{"interval":%s,"keep_days":%s},"services":{"telnet_port":%s,"sound_det_enable":%s,"sound_det_threshold":%s,"sound_det_interval":%s,"motion_sens":%s,"motion_led":%s,"motion_best_shot":%s,"motion_filter":%s,"motion_filter_global_pct":%s,"motion_filter_min_ms":%s,"motion_filter_ir_hold_s":%s,"motion_zone_1":"%s","motion_zone_2":"%s","motion_zone_3":"%s","motion_tripwire":%s,"motion_tripwire_axis":"%s","motion_tripwire_pos":%s},"telegram":{"enabled":%s,"token":"%s","token_set":%s,"chat_id":"%s"},"syslog":{"enabled":%s,"host":"%s","port":%s},"frigate":{"url":"%s","camera":"%s"},"peripherals":{"led_front":%s,"led_red":%s}}\n' \
       "$(get_perf_profile)" "$_fc_st" "$(json_escape "${C_STREAM_TOPOLOGY:-dual}")" "$_fc_lm" "$_fc_sh" \
       "$rtsp_port" "$main_720" \
-      "$codec0" "$profile0" "$width0" "$height0" "$fps0" "$bps0" "$goplen0" "$brmode0" "$minqp0" "$maxqp0" "$smartmode0" "$smartgoplen0" "$smartquality0" "$smartstatic0" "$maxkbps0" "$targetkbps0" "$vbr0" "$smart0" "$qp_skip0" \
+      "$codec0" "$profile0" "$width0" "$height0" "$fps0" "$bps0" "$goplen0" "$brmode0" "$minqp0" "$maxqp0" "$smartmode0" "$smartgoplen0" "$smartquality0" "$smartstatic0" "$maxkbps0" "$targetkbps0" "$vbr0" "$smart0" "$qp_skip0" "$awb_manual0" "$isp_awb_stable0" \
       "$codec1" "$profile1" "$width1" "$height1" "$fps1" "$bps1" "$goplen1" "$brmode1" "$minqp1" "$maxqp1" "$smartmode1" "$smartgoplen1" "$smartquality1" "$smartstatic1" "$maxkbps1" "$targetkbps1" \
       "$_fc_flip" "$_fc_rl" \
       "$samplerate" "$audio_vol" "$_fc_c2" "$_fc_c3" "$audio_vol" \

@@ -119,6 +119,7 @@
     put("ae_night_above", d.ae_night_above); put("ae_day_below", d.ae_day_below);
     put("dn_night_hold", d.night_hold); put("dn_day_hold", d.day_hold);
     put("dn_vendor_night", d.vendor_night); put("dn_vendor_day", d.vendor_day);
+    put("dn_min_switch", d.min_switch); put("dn_awb_day_cnt", d.awb_day_cnt);
     if (d.ir_max_on !== undefined && d.ir_max_on !== null) put("dn_ir_max_h", Math.round(d.ir_max_on / 3600));
     put("dn_ir_led_mode", d.ir_led_mode || "auto");
     var chk = function (id, v) { var el = byId(id); if (el) el.checked = v === 1; };
@@ -148,7 +149,11 @@
       dayNightController = controller;
       fetch("cgi-bin/state.cgi?cmd=daynight&format=json&_=" + Date.now(), { cache: "no-store", signal: controller.signal })
         .then(function (r) { if (!r.ok) throw new Error("daynight"); return r.json(); })
-        .then(function (d) { dayNightShow(d, fill); })
+        .then(function (d) {
+          dayNightShow(d, fill);
+          var sb = form.querySelector('button[type="submit"]');
+          if (sb) sb.disabled = false;
+        })
         .catch(function (err) { if (err && err.name === "AbortError") return; /* the reading stays as it was */ })
         .finally(function () { if (dayNightController === controller) dayNightController = null; });
     };
@@ -164,6 +169,41 @@
       }
       if (document.visibilityState === "visible" && f.offsetParent !== null) load(false);
     }, 5000);
+  }
+
+  function initAwb() {
+    var form = byId("formAwb");
+    if (!form) return;
+    var load = function (fill) {
+      fetch("cgi-bin/state.cgi?cmd=awb_info&format=json&_=" + Date.now(), { cache: "no-store" })
+        .then(function (r) { if (!r.ok) throw new Error("awb_info"); return r.json(); })
+        .then(function (d) {
+          var g = byId("awb_live_gains");
+          if (g) g.textContent = (d.rex !== null && d.bex !== null) ? (d.rex + " / " + d.bex) : "–";
+          if (!fill) return;
+          var put = function (id, v) { var el = byId(id); if (el && v !== undefined && v !== null) el.value = String(v); };
+          put("awb_mode", d.mode || "manual");
+          put("isp_awb_stable", d.isp_awb_stable);
+          put("awb_max", d.awb_max);
+          var sb = form.querySelector('button[type="submit"]');
+          if (sb) sb.disabled = false;
+        })
+        .catch(function () {});
+    };
+    load(true);
+    var refBtn = byId("awb_refresh");
+    if (refBtn && !refBtn.dataset.awbBound) {
+      refBtn.dataset.awbBound = "1";
+      refBtn.addEventListener("click", function () { load(false); });
+    }
+    var lockBtn = byId("awb_lock_btn");
+    if (lockBtn && !lockBtn.dataset.awbBound) {
+      lockBtn.dataset.awbBound = "1";
+      lockBtn.addEventListener("click", function () {
+        var el = byId("isp_awb_stable");
+        if (el) { el.value = "1000"; el.dispatchEvent(new Event("change", { bubbles: true })); }
+      });
+    }
   }
 
   // On/off switches for features in Settings (.svc-toggle data-service=X):

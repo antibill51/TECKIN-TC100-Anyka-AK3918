@@ -66,6 +66,41 @@
                     </div>
                 </div>
             </form>
+            <form id="formAwb" action="cgi-bin/action.cgi?cmd=set_awb" method="post" class="mt-4">
+                <div class='card status_card'>
+                    <header class='card-header'><p class='card-header-title'>White balance (AWB)</p></header>
+                    <div class='card-content'>
+                        <div class="box dn-live">
+                            <div class="tags mb-1">
+                                <span class="tag is-light">Live gains (R / B): <b id="awb_live_gains">–</b></span>
+                                <button class="button is-light is-small ml-2" type="button" id="awb_refresh">Refresh</button>
+                            </div>
+                            <p class="help">Useful in ISP auto mode to read the current red/blue balance.</p>
+                        </div>
+                        <div class="columns is-multiline">
+                            <div class="column is-half">
+                                <label class="label is-small" for="awb_mode">White balance mode</label>
+                                <div class="select is-small is-fullwidth"><select name="awb_mode" id="awb_mode"><option value="auto">ISP automatic (natural colours)</option><option value="manual">Grey-world manual (default)</option><option value="software">Software tables (no ISP AWB)</option></select></div>
+                                <p class="help"><code>RTSP_AWB_MANUAL</code> / <code>RTSP_ISPAWB</code> in <code>/mnt/config/rtsp.env</code>.</p>
+                            </div>
+                            <div class="column is-half">
+                                <label class="label is-small" for="isp_awb_stable">AWB stability lock (0–1000)</label>
+                                <div class="field has-addons">
+                                    <div class="control is-expanded"><input class="input is-small" name="isp_awb_stable" id="isp_awb_stable" type="number" min="0" max="1000" step="1"></div>
+                                    <div class="control"><button class="button is-light is-small" type="button" id="awb_lock_btn">Lock tint (1000)</button></div>
+                                </div>
+                                <p class="help">Prevents tint cycling in ISP auto mode (<code>RTSP_ISP_AWB_STABLE</code>, default 60; 0 = unstable).</p>
+                            </div>
+                            <div class="column is-half">
+                                <label class="label is-small" for="awb_max">Max AWB gain (256–4096)</label>
+                                <input class="input is-small" name="awb_max" id="awb_max" type="number" min="256" max="4096" step="1">
+                                <p class="help">Gain ceiling in grey-world mode (<code>RTSP_AWB_MAX</code>, default 1536).</p>
+                            </div>
+                        </div>
+                        <div class="buttons is-right mt-3"><button class="button is-primary is-small" type="submit">Apply white balance</button></div>
+                    </div>
+                </div>
+            </form>
             <form id="formOrientation" action="cgi-bin/action.cgi?cmd=isp_pro" method="post" class="mt-4">
                 <div class='card status_card'>
                     <header class='card-header'><p class='card-header-title'>Orientation</p></header>
@@ -179,6 +214,13 @@
                             <div class="column is-half"><div class="field"><label class="label is-small" for="dn_vendor_night">Stock method: night above</label><input class="input is-small" name="dn_vendor_night" id="dn_vendor_night" type="number" min="1" max="999999"></div></div>
                             <div class="column is-half"><div class="field"><label class="label is-small" for="dn_vendor_day">Stock method: day below</label><input class="input is-small" name="dn_vendor_day" id="dn_vendor_day" type="number" min="0" max="999999"></div></div>
                         </div>
+                        <details class="settings-advanced mb-3">
+                            <summary>Advanced switching</summary>
+                            <div class="columns">
+                                <div class="column is-half"><div class="field"><label class="label is-small" for="dn_min_switch">Minimum interval between switches (s)</label><input class="input is-small" name="dn_min_switch" id="dn_min_switch" type="number" min="0" max="3600"><p class="help">Cooldown between two switches (<code>MIN_SWITCH</code>, default 180 s).</p></div></div>
+                                <div class="column is-half"><div class="field"><label class="label is-small" for="dn_awb_day_cnt">Stock method: AWB day count</label><input class="input is-small" name="dn_awb_day_cnt" id="dn_awb_day_cnt" type="number" min="0" max="999999999"><p class="help">White balance counter threshold to return to day in stock mode (<code>AWB_DAY_CNT</code>, default 200000).</p></div></div>
+                            </div>
+                        </details>
                         <div class="field">
                             <label class="label is-small" for="dn_ir_led_mode">Infrared LEDs in night mode</label>
                             <div class="select is-small is-fullwidth"><select name="dn_ir_led_mode" id="dn_ir_led_mode"><option value="auto">Automatic (on at night)</option><option value="off">Off — Behind glass / window mode (IR-cut off &amp; B&amp;W, no IR glare)</option><option value="force">Always on</option></select></div>

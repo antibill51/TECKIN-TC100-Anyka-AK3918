@@ -161,6 +161,18 @@ class MigrateF6ToF7Check(unittest.TestCase):
     def test_build_slices_stack_crossing_into_f6_vendor(self):
         self._assert_slices_reconstruct_f7(1851392 + 12345)
 
+    def test_non_hsqs_vendor_refused(self):
+        cfg = b'TC1CFG 511 20068 0123456789abcdef0123456789abcdef\n'
+        mk_mtd(self.sys, self.dev, [
+            ('stack', 0x393000, b''),
+            ('vendor', 0x20000, b'R]dj' + b'\x00' * 60),
+            ('cfga', 0x9000, cfg),
+            ('cfgb', 0x9000, cfg),
+        ])
+        r = self.run_check()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn('no squashfs header', r.stdout)
+
 
 if __name__ == '__main__':
     unittest.main()

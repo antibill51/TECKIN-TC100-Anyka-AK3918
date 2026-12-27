@@ -38,6 +38,7 @@ install -m 755 "$HERE/S50telnet-linux66" etc/init.d/S50telnet
 mkdir -p etc/tc100
 install -m 755 "$HERE/initrd-rescue" etc/tc100/rescue
 install -m 755 "$HERE/linux66-sd/flashw" usr/sbin/flashw
+install -m 755 "$HERE/linux66-sd/ab-slot.sh" usr/sbin/ab-slot
 # musl library search path, same content as autorun-linux66.sh writes: the moved libraries (ext/lib) are found by a
 # rescue shell too, before autorun runs
 for l in lib/ld-musl-*.so.1; do

@@ -79,7 +79,9 @@ settings() {
     set -- $(dd if="$DEV/${m}ro" bs=96 count=1 2>/dev/null | head -n 1 | tr -d '\000\377')
     [ "$1" = TC1CFG ] || continue
     case "$2$3" in ''|*[!0-9]*) continue ;; esac
-    [ "$3" -gt 0 ] && [ "$3" -le 36864 ] || continue
+    _msz=$(cat "$SYS/$m/size" 2>/dev/null)
+    case "$_msz" in ''|*[!0-9]*) _msz=36864 ;; esac
+    [ "$3" -gt 0 ] && [ "$3" -le "$_msz" ] || continue
     hl=$(dd if="$DEV/${m}ro" bs=96 count=1 2>/dev/null | head -n 1 | wc -c)
     [ "$(dd if="$DEV/${m}ro" bs=4096 2>/dev/null | tail -c +$((hl + 1)) | head -c "$3" | md5sum | cut -d' ' -f1)" = "$4" ] || continue
     [ "$2" -gt "$_bs" ] && { _bs=$2; _bm=$m; _bl=$3; _bh=$hl; }
@@ -132,12 +134,12 @@ telnet_start() {
 help_text() {
   cat <<'EOF'
 RESCUE MODE of the initramfs: the user space of the flash did not start. Nothing was written to the flash.
-To put a user space back (the "stack" partition: 2.7 MiB, 3.57 MiB with the F6 layout), from this shell:
+To put a user space back (F6: "stack" 3.57 MiB; F7 A/B: "stack_a" or "stack_b" 1.81 MiB each), from this shell:
   1. get an image: the backup of the last web update on the SD card (tc100-3/backup/stack-<date>.bin), the
      stack.sqfs of a 3.0 package on the card (tc100-3/stack.sqfs), or send one over the network:
        camera:   nc -l -p 9000 > /tmp/stack.sqfs        computer:   nc <camera address> 9000 < stack.sqfs
   2. check it:    /etc/tc100/rescue images              (lists what it finds, with the md5 and the command)
-  3. write it:    FLASHW_ALLOW=stack flashw -m <md5> stack <file>     (erase, write, read back; "OK" at the end)
+  3. write it:    FLASHW_ALLOW=stack flashw -m <md5> stack <file>     (erase, write, read back; "OK" at the end; use stack_a or stack_b on F7 A/B)
   4. restart:     reboot
 Without the SD card nothing saves the present content first; add "-b /mnt/sd/tc100-3/backup" before "stack" to keep it.
 An SD card with the whole 3.0 package also starts the camera (U-Boot takes tc100test/c66.img first).
@@ -202,15 +204,16 @@ gate)
   lan_ip "${TCPREMOTEADDR%:*}" || exit 0
   exec ${RS_TELNETD:-telnetd -i} ;;
 images)
-  sz=$(cat "$SYS/$(find_mtd stack)/size" 2>/dev/null)
+  _sname=stack; _sm=$(find_mtd stack) || { _sname=stack_a; _sm=$(find_mtd stack_a); }
+  sz=$(cat "$SYS/$_sm/size" 2>/dev/null)
   found=0
-  for f in ${RS_IMAGES:-/mnt/sd/tc100-3/backup/stack-*.bin /mnt/sd/tc100-3/stack.sqfs /mnt/sd/stack.sqfs /tmp/stack.sqfs}; do
+  for f in ${RS_IMAGES:-/mnt/sd/tc100-3/backup/stack-*.bin /mnt/sd/tc100-3/backup/stack_a-*.bin /mnt/sd/tc100-3/backup/stack_b-*.bin /mnt/sd/tc100-3/stack.sqfs /mnt/sd/stack.sqfs /tmp/stack.sqfs}; do
     [ -f "$f" ] || continue
     found=1
     if r=$(img_check "$f" "$sz") && [ "$(wc -c < "$f")" -le "${sz:-0}" ]; then
-      echo "good  $f"; echo "      FLASHW_ALLOW=stack flashw -m $(md5sum < "$f" | cut -d' ' -f1) stack $f"
+      echo "good  $f"; echo "      FLASHW_ALLOW=$_sname flashw -m $(md5sum < "$f" | cut -d' ' -f1) $_sname $f"
     else
-      echo "BAD   $f: ${r:-larger than the stack partition}"
+      echo "BAD   $f: ${r:-larger than the $_sname partition}"
     fi
   done
   [ $found = 1 ] || echo "no stack image on the SD card or in /tmp (see: /etc/tc100/rescue help)" ;;

@@ -126,7 +126,11 @@ _wr_channel()
             _c="$(iw dev "$STA" info 2>/dev/null | awk '$1 == "channel" { print $2; exit }')"
             case "$_c" in [1-9]|1[0-3]) echo "$_c"; return ;; esac
         fi
-        _f="$(iwconfig "$STA" 2>/dev/null | sed -n 's/.*Frequency[:=]\([0-9.]*\).*/\1/p')"
+        if command -v iwconfig >/dev/null 2>&1; then
+            _f="$(iwconfig "$STA" 2>/dev/null | sed -n 's/.*Frequency[:=]\([0-9.]*\).*/\1/p')"
+        else
+            _f=""
+        fi
         case "$_f" in
             2.412) echo 1; return ;; 2.417) echo 2; return ;; 2.422) echo 3; return ;;
             2.427) echo 4; return ;; 2.432) echo 5; return ;; 2.437) echo 6; return ;;

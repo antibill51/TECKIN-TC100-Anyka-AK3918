@@ -9,6 +9,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [3.6.1-rc1] - 2026-12-27
+
+### Added
+- **Full F7 A/B update lifecycle and SD-less RAM migration:**
+  - `v3/install/update66.sh`: added strict F6 vs F7 DTB cross-layout guard (`f7_layout()` refuses F6 kernels; `f6_layout()` refuses F7 kernels and points to `migrate-f6-to-f7.sh`), generalized all remaining backup/size/prune loops from `stack` to `target_stack()`, and marks the newly written inactive slot pending (`ab-slot.sh set-pending <slot> 2`) before rebooting.
+  - `v3/S39tc100-linux66` + `v3/build-rootfs66.sh`: installs `ab-slot.sh` as `/usr/sbin/ab-slot` in the initramfs; on F7 cameras, reads `ab-slot.state` read-only from `cfga`/`cfgb` via `initrd-rescue settings`, boots the selected/pending slot (`stack_a` or `stack_b`), and automatically falls back to the sibling slot on check/mount/prep failure.
+  - `v3/linux66-sd/boot-guard`: decrements `tries_left` on pending F7 trial boots and calls `ab-slot.sh mark-good` once uptime reaches `BG_OK_S`.
+  - `v3/install/migrate-f6-to-f7.sh`: added `--build-slices` and SD-less RAM-resident `--apply <f7-pkg-dir> [-b <backup-dir>]` with 4 KiB-aligned F6→F7 slice reconstruction and `flashw -m` read-back MD5 verification; covered by byte-for-byte host tests in `tests/test_f7_migrate.py`.
+- **Dynamic settings slot sizing for F7 (64 KiB `cfga`/`cfgb`):**
+  - `v3/linux66-sd/cfg-persist` computes `SLOT_MAX` dynamically from `/sys/class/mtd/cfga|cfgb/size` minus header margin (`36,000 B` on F6, `64,672 B` on F7).
+  - `v3/initrd-rescue` checks each slot against its actual MTD partition size and supports `stack_a`/`stack_b` in `rescue images` and `rescue help`.
+
+### Fixed
+- **`scripts/sign_update.py` multi-account `gh` keyring:** runs `gh auth status --active` first (falling back to `gh auth status` only on older `gh` CLI versions without `--active`) so an expired inactive GitHub account does not block `scripts/sign-release.sh`; tested in `tests/test_sign_release.py`.
+- **Eliminated `mqtt-bridge.sh` WEXT kernel warning in `dmesg`:** `scripts/wifi-signal.sh` now prefers fresh `/tmp/wifi-signal.avg` or nl80211 `iw dev wlan0 link` on live cameras before falling back to `/proc/net/wireless` (while keeping `WIFI_PROC_FILE` test-hook behavior unchanged).
+- **`scripts/wifi-rescue.sh`:** guards the legacy `iwconfig` fallback behind `command -v iwconfig`.
+- **`docs/hardware-variants.md`:** updated the stale `inventory.sh` `cmp.b` follow-up note (already fixed in `v3/install/inventory.sh`).
+
+---
+
 ## [3.6.0] - 2026-12-26
 
 ### Added

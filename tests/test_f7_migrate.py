@@ -120,6 +120,47 @@ class MigrateF6ToF7Check(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("no F6 'stack'", r.stdout)
 
+    def _assert_slices_reconstruct_f7(self, stack_len):
+        F7_STACK = 0x1cf000
+        F7_VENDOR = 0x7000
+        F7_CFG = 0x10000
+        stack = b'hsqs' + bytes((i * 37 + 13) & 0xff for i in range(stack_len - 4))
+        (self.pkg / 'stack.sqfs').write_bytes(stack)
+        vendor_hdr = mk_sqfs_hdr(11074)
+        vendor = vendor_hdr + b'V' * (0x20000 - len(vendor_hdr))
+        cfga_hdr = b'TC1CFG 511 100 0123456789abcdef0123456789abcdef\n'
+        cfga = cfga_hdr + b'A' * (0x9000 - len(cfga_hdr))
+        cfgb_hdr = b'TC1CFG 512 100 fedcba9876543210fedcba9876543210\n'
+        cfgb = cfgb_hdr + b'B' * (0x9000 - len(cfgb_hdr))
+        mk_mtd(self.sys, self.dev, [
+            ('stack', 0x393000, b''),
+            ('vendor', 0x20000, vendor),
+            ('cfga', 0x9000, cfga),
+            ('cfgb', 0x9000, cfgb),
+        ])
+        out = self.t / 'slices'
+        env = dict(os.environ, M_SYS=str(self.sys), M_DEV=str(self.dev))
+        r = subprocess.run(SH + [str(SCRIPT), '--build-slices', str(self.pkg), str(out)],
+                           capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        combined = b''.join((out / n).read_bytes() for n in (
+            'slice_stack.bin', 'slice_vendor.bin', 'slice_cfga.bin', 'slice_cfgb.bin'))
+        expected = (
+            stack + b'\xff' * (F7_STACK - len(stack)) +
+            stack + b'\xff' * (F7_STACK - len(stack)) +
+            vendor[:F7_VENDOR] +
+            cfga + b'\xff' * (F7_CFG - len(cfga)) +
+            cfgb + b'\xff' * (F7_CFG - len(cfgb))
+        )
+        self.assertEqual(len(combined), len(expected))
+        self.assertEqual(combined, expected)
+
+    def test_build_slices_normal_stack(self):
+        self._assert_slices_reconstruct_f7(1830912)
+
+    def test_build_slices_stack_crossing_into_f6_vendor(self):
+        self._assert_slices_reconstruct_f7(1851392 + 12345)
+
 
 if __name__ == '__main__':
     unittest.main()

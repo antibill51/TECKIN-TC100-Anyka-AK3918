@@ -250,7 +250,10 @@ def cmd_release(a):
     ver = tag[1:] if tag.startswith('v') else tag
     canon, unsigned = 'tc100-%s-update.tar' % ver, 'tc100-%s-update-unsigned.tar' % ver
     repo, keys = a.repo, os.environ.get('TC100_UPDATE_KEYS') or str(REPO_KEYS)
-    if gh(['auth', 'status'], None).returncode:
+    st = gh(['auth', 'status', '--active'], None)
+    if st.returncode and 'unknown flag' in (st.stderr or '').lower():
+        st = gh(['auth', 'status'], None)
+    if st.returncode:
         sys.exit('gh is not logged in to GitHub: run "gh auth login" first')
     cands = private_keys(a.key or os.environ.get('TC100_SIGN_KEY'))
     if not cands:

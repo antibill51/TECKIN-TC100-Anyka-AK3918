@@ -312,97 +312,7 @@ struct isp_awb_attr {
 #define ISP_SET_AWB _IOW('I', 85, int)
 #define ISP_GET_AWB _IOR('I', 86, int)
 static int awb_stable_want = 60;
-static void awb_cur_save(void)
-{
-	int r = 0, g = 0, b = 0;
-
-	if (awb_fd < 0) return;
-	if (awb_mwb_fixed) {
-		r = awb_mwb_r; g = awb_mwb_g; b = awb_mwb_b;
-	} else if (awb_manual && mwb_r && !awb_paused) {
-		r = mwb_r * ex_r / 256; g = mwb_g; b = mwb_b * ex_b / 256;
-	} else {
-		struct isp_wb_stat st;
-		memset(&st, 0, sizeof st);
-		if (ioctl(awb_fd, ISP_GET_AWB_STAT, &st) == 0 && st.r && st.g && st.b) {
-			r = (int)st.r * ex_r / 256; g = (int)st.g; b = (int)st.b * ex_b / 256;
-		}
-	}
-	if (r > 0 && g > 0 && b > 0) {
-		char buf[48];
-		int n;
-		r = r < 1 ? 1 : r > 4095 ? 4095 : r;
-		b = b < 1 ? 1 : b > 4095 ? 4095 : b;
-		n = snprintf(buf, sizeof buf, "%d %d %d\n", r, g, b);
-		if (n > 0 && n < (int)sizeof buf) wfile("/tmp/tc100_awb_cur", buf, (size_t)n);
-	}
-}
-
-static int awb_mwb_read(const char *path, int *r, int *g, int *b)
-{
-	char buf[64];
-	int fd = open(path, O_RDONLY), n, rv = 0, gv = 0, bv = 0;
-	const char *p;
-
-	if (fd < 0) return -1;
-	n = (int)read(fd, buf, sizeof buf - 1);
-	close(fd);
-	if (n <= 0) return -1;
-	buf[n] = '\0';
-	p = buf;
-	while (*p == ' ' || *p == '\t') p++;
-	rv = atoi_(p);
-	while (*p >= '0' && *p <= '9') p++;
-	while (*p == ' ' || *p == '\t') p++;
-	gv = atoi_(p);
-	while (*p >= '0' && *p <= '9') p++;
-	while (*p == ' ' || *p == '\t') p++;
-	bv = atoi_(p);
-	if (rv < 64 || rv > 2048 || gv < 64 || gv > 2048 || bv < 64 || bv > 2048) return -1;
-	*r = rv; *g = gv; *b = bv;
-	return 0;
-}
-
-static void awb_hw_init(void);
-
-static void awb_mwb_poll(int bw)
-{
-	static time_t last_mt = -1;
-	static int last_ok = -1;
-	struct stat sb;
-	int ok = (stat("/tmp/tc100_awb_mwb", &sb) == 0);
-	int r = 0, g = 0, b = 0;
-
-	if (ok == last_ok && (!ok || sb.st_mtime == last_mt)) return;
-	last_ok = ok;
-	last_mt = ok ? sb.st_mtime : -1;
-	if (ok && awb_mwb_read("/tmp/tc100_awb_mwb", &r, &g, &b) == 0) {
-		if (awb_mwb_fixed && r == awb_mwb_r && g == awb_mwb_g && b == awb_mwb_b) return;
-		awb_mwb_r = r; awb_mwb_g = g; awb_mwb_b = b;
-		awb_mwb_fixed = 1;
-		if (awb_hw == 0) awb_hw_init();
-		p_du = p_dv = 0;
-		post_luts();
-		if (awb_hw == 1 && !bw && !awb_paused) {
-			unsigned short t = 0;
-			if (ioctl(awb_fd, ISP_SET_WB_TYPE, &t) == 0) awb_hw_set();
-		}
-		LOG("AWB manual fixed R=%d G=%d B=%d\n", awb_mwb_r, awb_mwb_g, awb_mwb_b);
-	} else if (awb_mwb_fixed) {
-		awb_mwb_fixed = 0;
-		awb_mwb_r = awb_mwb_g = awb_mwb_b = 0;
-		if (awb_hw == 1 && !bw && !awb_paused) {
-			if (awb_manual && mwb_r) {
-				if (awb_manual_on() == 0) awb_hw_set();
-			} else {
-				unsigned short t = 1;
-				ioctl(awb_fd, ISP_SET_WB_TYPE, &t);
-				awb_hw_set();
-			}
-		}
-		LOG("AWB manual fixed disabled (auto)\n");
-	}
-}
+static void awb_cur_save(void);
 
 static void awb_attr_apply(void)
 {
@@ -1200,6 +1110,96 @@ void osd_tick(void)
 #ifndef AWB_AVG
 #define AWB_AVG 4	/* samples averaged for one decision (2 s: longer than the ~2 s jumps of the ISP's own AWB on the .11) */
 #endif
+static void awb_cur_save(void)
+{
+	int r = 0, g = 0, b = 0;
+
+	if (awb_fd < 0) return;
+	if (awb_mwb_fixed) {
+		r = awb_mwb_r; g = awb_mwb_g; b = awb_mwb_b;
+	} else if (awb_manual && mwb_r && !awb_paused) {
+		r = mwb_r * ex_r / 256; g = mwb_g; b = mwb_b * ex_b / 256;
+	} else {
+		struct isp_wb_stat st;
+		memset(&st, 0, sizeof st);
+		if (ioctl(awb_fd, ISP_GET_AWB_STAT, &st) == 0 && st.r && st.g && st.b) {
+			r = (int)st.r * ex_r / 256; g = (int)st.g; b = (int)st.b * ex_b / 256;
+		}
+	}
+	if (r > 0 && g > 0 && b > 0) {
+		char buf[48];
+		int n;
+		r = r < 1 ? 1 : r > 4095 ? 4095 : r;
+		b = b < 1 ? 1 : b > 4095 ? 4095 : b;
+		n = snprintf(buf, sizeof buf, "%d %d %d\n", r, g, b);
+		if (n > 0 && n < (int)sizeof buf) wfile("/tmp/tc100_awb_cur", buf, (size_t)n);
+	}
+}
+
+static int awb_mwb_read(const char *path, int *r, int *g, int *b)
+{
+	char buf[64];
+	int fd = open(path, O_RDONLY), n, rv = 0, gv = 0, bv = 0;
+	const char *p;
+
+	if (fd < 0) return -1;
+	n = (int)read(fd, buf, sizeof buf - 1);
+	close(fd);
+	if (n <= 0) return -1;
+	buf[n] = '\0';
+	p = buf;
+	while (*p == ' ' || *p == '\t') p++;
+	rv = atoi_(p);
+	while (*p >= '0' && *p <= '9') p++;
+	while (*p == ' ' || *p == '\t') p++;
+	gv = atoi_(p);
+	while (*p >= '0' && *p <= '9') p++;
+	while (*p == ' ' || *p == '\t') p++;
+	bv = atoi_(p);
+	if (rv < 64 || rv > 2048 || gv < 64 || gv > 2048 || bv < 64 || bv > 2048) return -1;
+	*r = rv; *g = gv; *b = bv;
+	return 0;
+}
+
+static void awb_mwb_poll(int bw)
+{
+	static time_t last_mt = -1;
+	static int last_ok = -1;
+	struct stat sb;
+	int ok = (stat("/tmp/tc100_awb_mwb", &sb) == 0);
+	int r = 0, g = 0, b = 0;
+
+	if (ok == last_ok && (!ok || sb.st_mtime == last_mt)) return;
+	last_ok = ok;
+	last_mt = ok ? sb.st_mtime : -1;
+	if (ok && awb_mwb_read("/tmp/tc100_awb_mwb", &r, &g, &b) == 0) {
+		if (awb_mwb_fixed && r == awb_mwb_r && g == awb_mwb_g && b == awb_mwb_b) return;
+		awb_mwb_r = r; awb_mwb_g = g; awb_mwb_b = b;
+		awb_mwb_fixed = 1;
+		if (awb_hw == 0) awb_hw_init();
+		p_du = p_dv = 0;
+		post_luts();
+		if (awb_hw == 1 && !bw && !awb_paused) {
+			unsigned short t = 0;
+			if (ioctl(awb_fd, ISP_SET_WB_TYPE, &t) == 0) awb_hw_set();
+		}
+		LOG("AWB manual fixed R=%d G=%d B=%d\n", awb_mwb_r, awb_mwb_g, awb_mwb_b);
+	} else if (awb_mwb_fixed) {
+		awb_mwb_fixed = 0;
+		awb_mwb_r = awb_mwb_g = awb_mwb_b = 0;
+		if (awb_hw == 1 && !bw && !awb_paused) {
+			if (awb_manual && mwb_r) {
+				if (awb_manual_on() == 0) awb_hw_set();
+			} else {
+				unsigned short t = 1;
+				ioctl(awb_fd, ISP_SET_WB_TYPE, &t);
+				awb_hw_set();
+			}
+		}
+		LOG("AWB manual fixed disabled (auto)\n");
+	}
+}
+
 void post_awb_sample(const unsigned char *uv, int bw)
 {
 	static int last_my = -1, settled, hold, acc_u, acc_v, acc_n, chk;

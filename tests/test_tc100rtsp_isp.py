@@ -74,7 +74,10 @@ class Sources(unittest.TestCase):
         util = (SRC / 'util.h').read_text(encoding="utf-8")
         grid = util[util.index('static inline void awb_grid_next('):]
         grid = grid[:grid.index('\n}\n') + 3]
-        fn = grid + src[start:end]
+        raw = src[start:end]
+        if 'static void awb_cur_save(void)' in raw and 'void post_awb_sample(' in raw:
+            raw = raw[:raw.index('static void awb_cur_save(void)')] + raw[raw.index('void post_awb_sample('):]
+        fn = grid + raw
         harness = r"""
 #include <stdint.h>
 #include <stdio.h>
@@ -95,7 +98,9 @@ static int awb_manual, awb_ratio_on = 1, mwb_r, mwb_g, mwb_b, awb_warm;
 #define AWB_RATIO_MIN 256
 #define AWB_RATIO_MAX 448
 static void awb_manual_start(void) {}
-static int awb_night_on, awb_paused;
+static int awb_night_on, awb_paused, awb_mwb_fixed;
+static void awb_cur_save(void) {}
+static void awb_mwb_poll(int bw) { (void)bw; }
 static void awb_night_pause(void) {}
 static void awb_day_resume(void) {}
 #define AWB_MANUAL_AFTER 20
@@ -424,6 +429,8 @@ static int fake_open(const char *p, int f) { (void)p; (void)f; return 3; }
 static int fake_close(int fd) { (void)fd; return 0; }
 static int fake_ioctl(int, unsigned long, void *);
 #define fopen fopen_w
+static void awb_hw_init(void);
+static void awb_cur_save(void) {}
 #define open fake_open
 #define close fake_close
 #define ioctl fake_ioctl
@@ -547,6 +554,8 @@ static int isp_refuse_hue, isp_b0 = 999, isp_sets;
 static int fake_open(const char *p, int f) { (void)p; (void)f; return 3; }
 static int fake_close(int fd) { (void)fd; return 0; }
 static int fake_ioctl(int, unsigned long, void *);
+static void awb_hw_init(void);
+static void awb_cur_save(void) {}
 #define open fake_open
 #define close fake_close
 #define ioctl fake_ioctl

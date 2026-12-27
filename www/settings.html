@@ -217,13 +217,6 @@
                             <div class="column is-half"><div class="field"><label class="label is-small" for="dn_vendor_night">Stock method: night above</label><input class="input is-small" name="dn_vendor_night" id="dn_vendor_night" type="number" min="1" max="999999"></div></div>
                             <div class="column is-half"><div class="field"><label class="label is-small" for="dn_vendor_day">Stock method: day below</label><input class="input is-small" name="dn_vendor_day" id="dn_vendor_day" type="number" min="0" max="999999"></div></div>
                         </div>
-                        <details class="settings-advanced mb-3">
-                            <summary>Advanced switching</summary>
-                            <div class="columns">
-                                <div class="column is-half"><div class="field"><label class="label is-small" for="dn_min_switch">Minimum interval between switches (s)</label><input class="input is-small" name="dn_min_switch" id="dn_min_switch" type="number" min="0" max="3600"><p class="help">Cooldown between two switches (<code>MIN_SWITCH</code>, default 180 s).</p></div></div>
-                                <div class="column is-half"><div class="field"><label class="label is-small" for="dn_awb_day_cnt">Stock method: AWB day count</label><input class="input is-small" name="dn_awb_day_cnt" id="dn_awb_day_cnt" type="number" min="0" max="999999999"><p class="help">White balance counter threshold to return to day in stock mode (<code>AWB_DAY_CNT</code>, default 200000).</p></div></div>
-                            </div>
-                        </details>
                         <div class="field">
                             <label class="label is-small" for="dn_ir_led_mode">Infrared LEDs in night mode</label>
                             <div class="select is-small is-fullwidth"><select name="dn_ir_led_mode" id="dn_ir_led_mode"><option value="auto">Automatic (on at night)</option><option value="off">Off — Behind glass / window mode (IR-cut off &amp; B&amp;W, no IR glare)</option><option value="force">Always on</option></select></div>
@@ -1409,8 +1402,8 @@
                                 if (!sb || sb.updating || !sb.buffered || sb.buffered.length === 0) return false;
                                 var start = sb.buffered.start(0);
                                 var end = sb.buffered.end(sb.buffered.length - 1);
-                                if (video && !video.paused && end - video.currentTime > 0.8) {
-                                    try { video.currentTime = end - 0.15; } catch(e) {}
+                                if (video && !video.paused && end - video.currentTime > 2.5) {
+                                    try { video.currentTime = end - 0.3; } catch(e) {}
                                 }
                                 if (end - start > 10) {
                                     try { sb.remove(start, end - 4); return true; } catch(e) {}
@@ -1435,11 +1428,11 @@
                                     if (previewStream) previewStream.reader = reader;
                                     function readChunk() {
                                         reader.read().then(function (result) {
-                                            if (result.done) { fallbackSnapshot(); return; }
+                                            if (result.done) return;
                                             queue.push(result.value);
                                             pump();
                                             readChunk();
-                                        }).catch(function () { fallbackSnapshot(); });
+                                        }).catch(function () {});
                                     }
                                     readChunk();
                                 })
@@ -1457,23 +1450,13 @@
             fallbackSnapshot();
 
             function fallbackSnapshot() {
-                if (previewStream) {
-                    try { previewStream.reader && previewStream.reader.cancel(); } catch(e) {}
-                    try { previewStream.ctl && previewStream.ctl.abort(); } catch(e) {}
-                    previewStream = null;
-                }
-                if (video) {
-                    try { video.pause(); } catch(e) {}
-                    video.removeAttribute('src');
-                    try { video.load(); } catch(e) {}
-                    video.style.display = 'none';
-                }
+                if (video) video.style.display = 'none';
                 if (img) img.style.display = 'block';
                 function next() {
                     previewTimer = null;
                     if (box.hidden || !document.body.contains(box)) return;
-                    if (document.hidden) { previewTimer = setTimeout(next, 1000); return; }
-                    img.onload = img.onerror = function () { if (!box.hidden) previewTimer = setTimeout(next, 1000); };
+                    if (document.hidden) { previewTimer = setTimeout(next, 2000); return; }
+                    img.onload = img.onerror = function () { if (!box.hidden) previewTimer = setTimeout(next, 2000); };
                     img.src = 'cgi-bin/currentpic.cgi?_=' + Date.now();
                 }
                 next();

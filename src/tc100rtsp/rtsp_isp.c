@@ -177,7 +177,7 @@ static int awb_loaded_mr, awb_loaded_mg, awb_loaded_mb, awb_saved_mwb, awb_saved
  * 1618 kbit/s all night against 650 after a start at night). The day gains are kept and used again at dawn. Nothing is
  * saved to awb.state at night. RTSP_AWB_NIGHT=0 keeps the 3.0.1 behaviour (the loop only stops measuring). */
 #define AWB_DAY_EX_MAX 900	/* a day state above this extra gain (x3.5) is not loaded: see awb_state_load */
-static int awb_night_on = 1, awb_paused, awb_day_r = 256, awb_day_b = 256, awb_warm;
+static int awb_night_on = 1, awb_paused, awb_mwb_fixed, awb_mwb_r, awb_mwb_g, awb_mwb_b, awb_day_r = 256, awb_day_b = 256, awb_warm;
 /* AWB-SHORTDAY (2026-12-02): a day shorter than this after a night (a lamp switched on in the room at night, the
  * IPCAM2 on 12-01: 4 min of "day", the loop tuned to the lamp) does not replace the day gains kept for the morning.
  * RTSP_AWB_SHORT_DAY=<seconds>, 0 = the 3.2.2 behaviour (the gains of any day are kept). */
@@ -202,6 +202,14 @@ static int awb_manual_on(void)
 }
 static int awb_hw_set(void)
 {
+	if (awb_mwb_fixed && !awb_paused) {
+		struct isp_mwb m = { 0 };
+
+		m.r = (unsigned short)awb_mwb_r;
+		m.g = (unsigned short)awb_mwb_g;
+		m.b = (unsigned short)awb_mwb_b;
+		return ioctl(awb_fd, ISP_SET_MWB, &m);
+	}
 	if (awb_manual && mwb_r && !awb_paused) {
 		struct isp_mwb m = { 0 };
 		int r = mwb_r * ex_r / 256, b = mwb_b * ex_b / 256;
@@ -304,15 +312,115 @@ struct isp_awb_attr {
 #define ISP_SET_AWB _IOW('I', 85, int)
 #define ISP_GET_AWB _IOR('I', 86, int)
 static int awb_stable_want = 60;
+static void awb_cur_save(void)
+{
+	int r = 0, g = 0, b = 0;
+
+	if (awb_fd < 0) return;
+	if (awb_mwb_fixed) {
+		r = awb_mwb_r; g = awb_mwb_g; b = awb_mwb_b;
+	} else if (awb_manual && mwb_r && !awb_paused) {
+		r = mwb_r * ex_r / 256; g = mwb_g; b = mwb_b * ex_b / 256;
+	} else {
+		struct isp_wb_stat st;
+		memset(&st, 0, sizeof st);
+		if (ioctl(awb_fd, ISP_GET_AWB_STAT, &st) == 0 && st.r && st.g && st.b) {
+			r = (int)st.r * ex_r / 256; g = (int)st.g; b = (int)st.b * ex_b / 256;
+		}
+	}
+	if (r > 0 && g > 0 && b > 0) {
+		char buf[48];
+		int n;
+		r = r < 1 ? 1 : r > 4095 ? 4095 : r;
+		b = b < 1 ? 1 : b > 4095 ? 4095 : b;
+		n = snprintf(buf, sizeof buf, "%d %d %d\n", r, g, b);
+		if (n > 0 && n < (int)sizeof buf) wfile("/tmp/tc100_awb_cur", buf, (size_t)n);
+	}
+}
+
+static int awb_mwb_read(const char *path, int *r, int *g, int *b)
+{
+	char buf[64];
+	int fd = open(path, O_RDONLY), n, rv = 0, gv = 0, bv = 0;
+	const char *p;
+
+	if (fd < 0) return -1;
+	n = (int)read(fd, buf, sizeof buf - 1);
+	close(fd);
+	if (n <= 0) return -1;
+	buf[n] = '\0';
+	p = buf;
+	while (*p == ' ' || *p == '\t') p++;
+	rv = atoi_(p);
+	while (*p >= '0' && *p <= '9') p++;
+	while (*p == ' ' || *p == '\t') p++;
+	gv = atoi_(p);
+	while (*p >= '0' && *p <= '9') p++;
+	while (*p == ' ' || *p == '\t') p++;
+	bv = atoi_(p);
+	if (rv < 64 || rv > 2048 || gv < 64 || gv > 2048 || bv < 64 || bv > 2048) return -1;
+	*r = rv; *g = gv; *b = bv;
+	return 0;
+}
+
+static void awb_hw_init(void);
+
+static void awb_mwb_poll(int bw)
+{
+	static time_t last_mt = -1;
+	static int last_ok = -1;
+	struct stat sb;
+	int ok = (stat("/tmp/tc100_awb_mwb", &sb) == 0);
+	int r = 0, g = 0, b = 0;
+
+	if (ok == last_ok && (!ok || sb.st_mtime == last_mt)) return;
+	last_ok = ok;
+	last_mt = ok ? sb.st_mtime : -1;
+	if (ok && awb_mwb_read("/tmp/tc100_awb_mwb", &r, &g, &b) == 0) {
+		if (awb_mwb_fixed && r == awb_mwb_r && g == awb_mwb_g && b == awb_mwb_b) return;
+		awb_mwb_r = r; awb_mwb_g = g; awb_mwb_b = b;
+		awb_mwb_fixed = 1;
+		if (awb_hw == 0) awb_hw_init();
+		p_du = p_dv = 0;
+		post_luts();
+		if (awb_hw == 1 && !bw && !awb_paused) {
+			unsigned short t = 0;
+			if (ioctl(awb_fd, ISP_SET_WB_TYPE, &t) == 0) awb_hw_set();
+		}
+		LOG("AWB manual fixed R=%d G=%d B=%d\n", awb_mwb_r, awb_mwb_g, awb_mwb_b);
+	} else if (awb_mwb_fixed) {
+		awb_mwb_fixed = 0;
+		awb_mwb_r = awb_mwb_g = awb_mwb_b = 0;
+		if (awb_hw == 1 && !bw && !awb_paused) {
+			if (awb_manual && mwb_r) {
+				if (awb_manual_on() == 0) awb_hw_set();
+			} else {
+				unsigned short t = 1;
+				ioctl(awb_fd, ISP_SET_WB_TYPE, &t);
+				awb_hw_set();
+			}
+		}
+		LOG("AWB manual fixed disabled (auto)\n");
+	}
+}
+
 static void awb_attr_apply(void)
 {
 	struct isp_awb_attr a;
 	static int logged;
 
 	if (awb_fd < 0) return;
-	if (awb_manual && mwb_r && !awb_paused && !(awb_night_on && bw_want)) {	/* AWB-05: the tuning reloaded with a parameter set puts the ISP back in automatic */
+	awb_cur_save();
+	if ((awb_mwb_fixed || (awb_manual && mwb_r)) && !awb_paused && !(awb_night_on && bw_want)) {	/* AWB-05: the tuning reloaded with a parameter set puts the ISP back in automatic */
 		unsigned short t = 1;
-		if (ioctl(awb_fd, ISP_GET_WB_TYPE, &t) == 0 && t != 0 && awb_manual_on() == 0) awb_hw_set();
+		if (ioctl(awb_fd, ISP_GET_WB_TYPE, &t) == 0 && t != 0) {
+			unsigned short tm = 0;
+			if (awb_mwb_fixed) {
+				if (ioctl(awb_fd, ISP_SET_WB_TYPE, &tm) == 0) awb_hw_set();
+			} else if (awb_manual_on() == 0) {
+				awb_hw_set();
+			}
+		}
 	}
 	if (awb_stable_want <= 0) return;
 	memset(&a, 0, sizeof a);
@@ -1109,6 +1217,12 @@ void post_awb_sample(const unsigned char *uv, int bw)
 		return;
 	}
 	if (awb_hw == 1 && awb_paused) awb_day_resume();
+	awb_mwb_poll(bw);
+	if (awb_hw == 1 && !(chk & 3)) awb_cur_save();
+	if (awb_mwb_fixed) {
+		if (awb_hw == 1 && ++chk >= 20) { chk = 0; awb_attr_apply(); }
+		return;
+	}
 	if (awb_hw == 1 && hold > 0) {
 		if (++chk >= 20) { chk = 0; awb_attr_apply(); }	/* every 10 s (AWB-04) */
 		if (awb_manual && !mwb_r) { if (++awb_warm >= AWB_MANUAL_AFTER) awb_manual_start(); }	/* AWB-05 */

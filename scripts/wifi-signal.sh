@@ -22,9 +22,9 @@ _wifi_dbm_to_qual() {
 }
 wifi_signal_read() {
   WIFI_DBM=""; WIFI_QUAL=""; WIFI_IF=""
-  # Prefer nl80211 / cached beacon average on live cameras to avoid triggering the kernel's
-  # deprecated wireless-extensions (WEXT) warning when reading /proc/net/wireless.
-  if [ -z "${WIFI_PROC_FILE:-}" ]; then
+  # With "nl80211" (used by mqtt-bridge.sh), prefer fresh /tmp/wifi-signal.avg or `iw dev wlan0 link`
+  # to avoid triggering the kernel's deprecated wireless-extensions (WEXT) warning on /proc/net/wireless.
+  if [ "${1:-}" = nl80211 ] && [ -z "${WIFI_PROC_FILE:-}" ]; then
     _ws_avg="${WIFI_AVG_FILE:-/tmp/wifi-signal.avg}"
     if [ -r "$_ws_avg" ]; then
       _ws_t=""; _ws_a=""; read -r _ws_t _ws_a < "$_ws_avg"

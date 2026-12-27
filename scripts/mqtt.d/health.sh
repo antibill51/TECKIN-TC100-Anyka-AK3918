@@ -5,7 +5,7 @@ _mqtt_load telemetry
 
 build_diag_payload()
 {
-  wifi_signal_read   # scripts/wifi-signal.sh: the one reader of the signal
+  wifi_signal_read nl80211   # scripts/wifi-signal.sh: avoid WEXT warning from /proc/net/wireless
   _dg_rssi="${WIFI_DBM:-null}"; _dg_qual="${WIFI_QUAL:-null}"
   _dg_rxdrop=null
   while read -r _dg_if _dg_rest; do

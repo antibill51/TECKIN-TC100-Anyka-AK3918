@@ -70,12 +70,32 @@ class AbWiring(unittest.TestCase):
         s39 = (ROOT / 'v3' / 'S39tc100-linux66').read_text(encoding='utf-8')
         self.assertIn('stack_a)', s39)
         self.assertIn('stack_b)', s39)
+        self.assertIn('/usr/sbin/ab-slot pick-boot', s39)
+        self.assertIn('echo b > /tmp/ab-slot', s39)
         self.assertIn('echo a > /tmp/ab-slot', s39)
-        self.assertIn('trying fallback stack_b', s39)
+        self.assertIn('trying fallback $AB_ALT_NAME', s39)
 
         upd = (ROOT / 'v3' / 'install' / 'update66.sh').read_text(encoding='utf-8')
         self.assertIn('target_stack()', upd)
+        self.assertIn('f7_layout()', upd)
+        self.assertIn("partition@60a000", upd)
+        self.assertIn('set-pending "$_newslot" 2', upd)
         self.assertIn('FLASHW_ALLOW="stack stack_a stack_b kernel initrd vendor"', upd)
+
+        cfg = (ROOT / 'v3' / 'linux66-sd' / 'cfg-persist').read_text(encoding='utf-8')
+        self.assertIn('_slot_max()', cfg)
+        self.assertIn('SLOT_MAX=$(_slot_max)', cfg)
+
+        rs = (ROOT / 'v3' / 'initrd-rescue').read_text(encoding='utf-8')
+        self.assertIn('_msz=$(cat "$SYS/$m/size"', rs)
+        self.assertIn('stack_a', rs)
+
+        bg = (ROOT / 'v3' / 'linux66-sd' / 'boot-guard').read_text(encoding='utf-8')
+        self.assertIn('ab_step()', bg)
+        self.assertIn('mark-good', bg)
+
+        br = (ROOT / 'v3' / 'build-rootfs66.sh').read_text(encoding='utf-8')
+        self.assertIn('install -m 755 "$HERE/linux66-sd/ab-slot.sh" usr/sbin/ab-slot', br)
 
 
 if __name__ == '__main__':

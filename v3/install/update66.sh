@@ -33,6 +33,7 @@ target_stack() {
 OLD_STACK=2830336; NEW_STACK=3747840
 MTDBLK=${UPDATE66_MTDBLOCK:-/dev/mtdblock}
 f6_layout() { [ "$(part_size stack)" = $NEW_STACK ]; }
+f7_layout() { mtd_of stack_a >/dev/null 2>&1 && mtd_of stack_b >/dev/null 2>&1; }
 # sq_u32 DEV BLOCK OFFSET: the little-endian word at OFFSET of the squashfs superblock at BLOCK (mkfs_time 8, bytes_used
 # 40, its high word 44). od -d (two 16-bit decimal words): the form busybox od accepts with and without CONFIG_DESKTOP.
 sq_u32() { dd if="$1" bs=4096 skip="$2" count=1 2>/dev/null | dd bs=1 skip="$3" count=4 2>/dev/null | od -d | awk 'NR == 1 && NF == 3 { print $2 + $3 * 65536 }'; }
@@ -126,7 +127,8 @@ icard_unlock() { [ "$(cat "$ICARD_LOCK/pid" 2>/dev/null)" = "$$" ] && rm -rf "$I
 # tc100-3/backup may hold the per-partition backups of the SD install (install66.sh), the stock firmware when there is
 # no verified flash-stock.bin. UPDATE66_SD_FREE_KB is a test hook.
 icard_room() {
-	need=1024; for p in stack kernel initrd vendor; do need=$((need + $(part_size $p) / 1024)); done
+	_ts=$(target_stack)
+	need=1024; for p in $_ts kernel initrd vendor; do need=$((need + $(part_size $p) / 1024)); done
 	free=${UPDATE66_SD_FREE_KB:-$(df -k "$ICARD_MNT" 2>/dev/null | tail -n 1 | awk '{ print $(NF - 2) }')}
 	case "$free" in ''|*[!0-9]*) return 1 ;; esac
 	[ "$need" -le "$free" ]
@@ -276,7 +278,12 @@ check() {
 	r=$(initrd_img_check "$D/c66rd.gz") || { echo "$r"; return 1; }
 	r=$(kernel_img_check "$D/c66.img") || { echo "$r (install it from the SD card instead)"; return 1; }
 	[ "$(head -c 4 "$D/stack.sqfs")" = hsqs ] || { echo "stack.sqfs is not a squashfs image"; return 1; }
-	if f6_layout; then
+	if f7_layout; then
+		grep -q -a 'partition@60a000' "$D/c66.img" && ! grep -q -a 'partition@7ce000' "$D/c66.img" || { echo "this camera has the F7 A/B flash layout, but this package has an F6 kernel: use an F7 update package"; return 1; }
+	elif f6_layout; then
+		if grep -q -a 'partition@60a000' "$D/c66.img"; then
+			echo "this package uses the F7 A/B flash layout: migrate this camera with migrate-f6-to-f7.sh first"; return 1
+		fi
 		# its kernel's table (the DTB appended to c66.img): an older one looks for the vendor image at 0x6ee000, which the
 		# grown stack partition may have overwritten (no sensor tuning = no picture); the SD install rewrites everything
 		grep -q -a 'partition@7ce000' "$D/c66.img" || { echo "this package has the flash layout of before F6 (older than this camera's): install it from the SD card instead"; return 1; }
@@ -327,13 +334,14 @@ if [ "$1" = apply ]; then
 	# only after the services are stopped): checked now, before anything is stopped. Margin 1 MiB. UPDATE66_SD_FREE_KB
 	# is a test hook.
 	if [ -n "$LOG" ]; then
-		need=1024; for p in stack kernel initrd vendor; do need=$((need + $(part_size $p) / 1024)); done
+		_ts=$(target_stack)
+		need=1024; for p in $_ts kernel initrd vendor; do need=$((need + $(part_size $p) / 1024)); done
 		free=${UPDATE66_SD_FREE_KB:-$(df -k "$CARD" 2>/dev/null | tail -n 1 | awk '{ print $(NF - 2) }')}
 		# the prune below deletes the older backups (all but the newest of each partition) before this run writes its own:
 		# what it will free counts as free; the newest of each stay, so the set a failed run may need is never touched.
 		# The install card is never pruned (icard_room checked its room without counting its files).
 		[ -z "$ICARD" ] && case "$free" in ''|*[!0-9]*) ;; *)
-			for p in stack kernel initrd; do
+			for p in $_ts kernel initrd; do
 				for f in $(ls -1 "$CARD"/tc100-3/backup/$p-*.bin 2>/dev/null | sort -r | sed 1d); do
 					free=$((free + $(wc -c < "$f") / 1024))
 				done
@@ -409,7 +417,7 @@ if [ -n "$BK" ]; then
 	# B6: the backups of the previous update stay (with this one: two), older ones go (about 7 MB each)
 	# vendor-*.bin (128 KiB, the camera's own sensor tuning) are never pruned, nor anything on the install card (its
 	# backups of the SD install may be the only copy of the stock firmware)
-	[ -z "$ICARD" ] && for p in stack kernel initrd; do
+	[ -z "$ICARD" ] && for p in $_tstack kernel initrd; do
 		ls -1 "$CARD"/tc100-3/backup/$p-*.bin 2>/dev/null | sort -r | sed 1d | while read -r f; do rm -f "$f"; done
 	done
 else
@@ -485,11 +493,12 @@ if f6_layout && ! vendor_moved; then
 		fi ;;
 	esac
 fi
-# AU-13: back up all three target partitions (stack, kernel, initrd) with read-back md5 verification BEFORE erasing
-# the first one, so a card error while saving kernel or initrd leaves the flash untouched (never mixed versions).
+# AU-13: back up all three target partitions (stack or inactive slot, kernel, initrd) with read-back md5 verification
+# BEFORE erasing the first one, so a card error while saving kernel or initrd leaves the flash untouched (never mixed versions).
+_tstack=$(target_stack)
 if [ -n "$BK" ]; then
 	_bkdir=${BK#-b }
-	for bp in stack kernel initrd; do
+	for bp in $_tstack kernel initrd; do
 		say "backing up $bp to $_bkdir"
 		sh "${FLASHW:-/tmp/upd66/flashw}" -B "$_bkdir" "$bp" > "${FWLOG:-/tmp/upd66/flashw.log}" 2>&1 && rc=0 || rc=$?
 		[ -n "$LOG" ] && { echo "backup $bp: flashw exit $rc" >> "$LOG"; cat "${FWLOG:-/tmp/upd66/flashw.log}" >> "$LOG"; }
@@ -520,13 +529,21 @@ for p in "$_tstack:stack.sqfs" kernel:c66.img initrd:c66rd.gz; do
 	write_part ${p%%:*} "$f" "$m" || {
 		: > /tmp/update66.failed
 		# the first partition refused before any erase (no room for the backup on the card, md5 or size): nothing changed
-		[ "${p%%:*}" = stack ] && [ "$wtouched" = 0 ] && {
+		[ "${p%%:*}" = "$_tstack" ] && [ "$wtouched" = 0 ] && {
 			say "FAILED before writing (flashw exit $rc: backup on the card, md5 or size, see the log): the flash is unchanged. Restart the camera: it starts the firmware it had"
 			exit 1; }
 		say "FAILED writing ${p%%:*} after 3 attempts. Do not cut the power. The web page is no longer usable (it lives in the stack partition being rewritten): start the camera from the 3.0 SD card (tc100test/c66.img), then Settings -> Install to flash. The camera services stay stopped until then"
 		exit 1; }
 done
 UPDATE_DONE=1
+# F7 A/B: mark the newly written inactive slot as pending (2 trial boots) and persist cfga/cfgb before restarting.
+if f7_layout && [ -r /mnt/v3/linux66-sd/ab-slot.sh ]; then
+	_newslot=${_tstack#stack_}
+	sh /mnt/v3/linux66-sd/ab-slot.sh set-pending "$_newslot" 2 /mnt/config/ab-slot.state >/dev/null 2>&1
+	rmdir /tmp/cfg-persist.lock 2>/dev/null || rm -rf /tmp/cfg-persist.lock 2>/dev/null
+	sh /mnt/v3/linux66-sd/cfg-persist save >/dev/null 2>&1 || say "WARNING: could not persist pending A/B slot $_newslot"
+	say "F7 A/B: next boot will try slot $_newslot (2 tries, automatic fallback to previous slot)"
+fi
 say "DONE: $(cat "$D/VERSION") written, restarting"
 sync; sleep 2
 # the card (video storage, the recorder is stopped above) leaves clean: no "not properly unmounted" at the next boot

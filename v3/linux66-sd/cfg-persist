@@ -22,7 +22,15 @@ is_backup() { [ "$KEEP_BAK" = 0 ] || return 1; case "$1" in */presets/*) return 
 # secret files of the settings folder at mode 600 after a restore [secmode]; without the library nothing is changed
 _secret_lib="$(dirname "$0")/../../scripts/secret-modes.sh"
 if [ -r "$_secret_lib" ]; then . "$_secret_lib"; else secret_modes_fix() { return 0; }; fi
-find_mtd() { for d in /sys/class/mtd/mtd[0-9]*; do case $d in *ro) continue;; esac; [ "$(cat $d/name)" = "$1" ] && { echo "${d##*/}"; return 0; }; done; return 1; }
+find_mtd() { for d in /sys/class/mtd/mtd[0-9]*; do case $d in *ro) continue;; esac; [ -r "$d/name" ] || continue; [ "$(cat "$d/name")" = "$1" ] && { echo "${d##*/}"; return 0; }; done; return 1; }
+# Dynamic slot capacity: F6 cfga/cfgb = 36 KiB (36864 - 864 = 36000), F7 cfga/cfgb = 64 KiB (65536 - 864 = 64672).
+_slot_max() {
+  _sm=$(find_mtd cfga || find_mtd cfgb) || { echo 36000; return; }
+  _ss=$(cat "/sys/class/mtd/$_sm/size" 2>/dev/null)
+  case "$_ss" in ''|*[!0-9]*) echo 36000; return ;; esac
+  [ "$_ss" -gt 864 ] && echo $((_ss - 864)) || echo 36000
+}
+SLOT_MAX=$(_slot_max)
 log() { echo "[cfg-persist] $*" > /dev/console 2>/dev/null; }
 set_status() { printf 'state=%s\nmsg=%s\nts=%s\n' "$1" "$2" "$(date +%s)" > "$STATUS.tmp" 2>/dev/null && mv -f "$STATUS.tmp" "$STATUS"; }
 

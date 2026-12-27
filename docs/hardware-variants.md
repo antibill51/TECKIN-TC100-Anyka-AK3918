@@ -87,9 +87,7 @@ as these forks need (found on the camera of #17); the 4-byte U-Boot of the teste
 Neither U-Boot md5 is in `known-stock.txt`: they boot in SD trial mode only (`ESSAI.txt`, `FORCE-TRIAL`), never with
 an automatic flash write, until a flash install has been tested on one of them.
 
-- **Known minor `inventory.sh` issue (follow-up):** `v3/install/inventory.sh` (line 98) checks for the literal token
-  `cmp.b` in U-Boot strings, which misses builds that only expose the base command `cmp` (reported as
-  `uboot_cmds=fatload mmc sf bootm` in Issue #18 Comment #3; SD trial mode only requires `fatload` + `bootm`).
+- **`inventory.sh` `cmp.b` matching (fixed):** `v3/install/inventory.sh` matches `(^|[[:space:]])$_c(\.b)?([[:space:]]|$)` and normalizes `cmp` to `cmp.b`, so U-Boot builds that expose only the base `cmp` command are detected accurately.
 - **Privacy reminder (Issue #18 Comment #4):** `DimaOv1972` attached a public SPI dump (`anyka_spi_full.rar.txt`). No
   camera dump or credential is stored in this repository; ask the user to delete that attachment and rotate their Wi-Fi
   password.

@@ -181,16 +181,13 @@ check_only() {
 	[ "$(dd if="$D/stack.sqfs" bs=1 count=4 2>/dev/null)" = "hsqs" ] || fail "stack.sqfs is not squashfs"
 	pass "stack.sqfs fits F7 A/B slot ($ss / $F7_STACK_SZ B, free $((F7_STACK_SZ - ss)) B)"
 
-	# 3. Check live vendor fits F7 28 KiB (valid squashfs OR empty/non-hsqs)
+	# 3. Check live vendor fits F7 28 KiB (must hold a valid squashfs header so isp.conf survives migration)
 	vmagic=$(dd if="$DEV/${mv}ro" bs=1 count=4 2>/dev/null)
-	if [ "$vmagic" = "hsqs" ]; then
-		vused=$(sqfs_bytes_used "$DEV/${mv}ro")
-		[ -n "$vused" ] && [ "$vused" -le "$F7_VENDOR_SZ" ] ||
-			fail "vendor squashfs ($vused B) exceeds F7 limit ($F7_VENDOR_SZ B)"
-		pass "vendor squashfs fits F7 ($vused / $F7_VENDOR_SZ B)"
-	else
-		pass "vendor partition has no squashfs header (non-hsqs; will fit F7)"
-	fi
+	[ "$vmagic" = "hsqs" ] || fail "vendor partition ($mv) has no squashfs header (legacy isp.conf may still be at stack+0x2b3000; move it to vendor before migrating to F7)"
+	vused=$(sqfs_bytes_used "$DEV/${mv}ro")
+	[ -n "$vused" ] && [ "$vused" -le "$F7_VENDOR_SZ" ] ||
+		fail "vendor squashfs ($vused B) exceeds F7 limit ($F7_VENDOR_SZ B)"
+	pass "vendor squashfs fits F7 ($vused / $F7_VENDOR_SZ B)"
 
 	# 4. Check live cfga/cfgb TC1CFG headers fit F7 64 KiB
 	cfg_ok=0

@@ -1328,9 +1328,11 @@ void post_copy(unsigned char *dst, const unsigned char *src)
 {
 	int i, n = W * H / 2;
 
+	size_t ysz = (size_t)W * (size_t)H;
+
 	if (p_ytune && !lut_y_id) lut4((uint32_t *)dst, (const uint32_t *)src, W * H / 4, ylut, ylut);
-	else if (dst != src) memcpy(dst, src, W * H);
-	src += W * H; dst += W * H;
+	else if (dst != src) memcpy(dst, src, ysz);
+	src += ysz; dst += ysz;
 	if (p_hue) { for (i = 0; i < n; i += 2) { dst[i] = ulut[src[i]]; dst[i + 1] = vlut[src[i + 1]]; hue_pair(&dst[i], &dst[i + 1]); } }
 	else if ((p_awb || p_tune) && !lut_uv_id) lut4((uint32_t *)dst, (const uint32_t *)src, n / 4, ulut, vlut);
 	else if (dst != src) memcpy(dst, src, n);

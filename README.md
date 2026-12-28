@@ -22,7 +22,7 @@ the camera.
 **Guides:** [Installation guide](docs/install.md) · [Guide d'installation (français)](docs/install.fr.md) ·
 [Known issues](docs/known-issues.md) · [Changelog](CHANGELOG.md) · [Contributing & UART](CONTRIBUTING.md)
 
-**Current release:** [3.6.1](https://github.com/morgeek/TECKIN-TC100-Anyka-AK3918/releases/tag/v3.6.1) (2026-12-28), validated across a 21–22 h overnight soak on both test cameras (`IPCAM1` & `IPCAM2`, both on native **F7 A/B** flash with **12–17 MiB** `MemAvailable`, zero drops, zero kernel errors; `IPCAM2` migrated F6 → F7 **without an SD card**, `IPCAM1` updated via **slot B** with automatic `boot-guard` confirmation). A camera on 3.6.0, 3.5.x, 3.4.0, 3.3.0, 3.2.x or 3.0.x updates from its web page (*Check for update*, or the signed `tc100-3.6.1-update.tar` for F6 / `tc100-3.6.1-f7-update.tar` for F7 A/B) and keeps all its settings. What changed: [release notes](v3/install/RELEASE-NOTES.md) · [changelog](CHANGELOG.md).
+**Current release:** [3.6.1](https://github.com/morgeek/TECKIN-TC100-Anyka-AK3918/releases/tag/v3.6.1) (2026-12-28)
 
 | | |
 |---|---|

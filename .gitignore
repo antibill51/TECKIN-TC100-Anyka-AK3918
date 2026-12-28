@@ -29,6 +29,7 @@ backup-*/
 lib/libcurl.so.4
 
 # Local development tooling (not published)
+/AGENTS.md
 /CLAUDE.md
 /.claude/
 /package.json

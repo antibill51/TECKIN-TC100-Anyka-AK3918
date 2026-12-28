@@ -3,7 +3,7 @@
 This document defines the long-term maintenance cadence for the TC100 Linux `6.18` LTS firmware (`3.6.x` line).
 All upstream component versions and checksums live in one file: [`.github/ci-pins.sh`](../../.github/ci-pins.sh).
 
-## 1. Current Stack (`3.6.0-rc1`, December 2026)
+## 1. Current Stack (`3.6.1`, December 2026)
 
 | Component | Current pin | Notes |
 |---|---|---|

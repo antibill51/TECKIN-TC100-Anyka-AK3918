@@ -13,8 +13,7 @@ Contents: [Status](#status) · [Hardware facts](#hardware-facts-verified-on-the-
 
 ## Status
 
-**Field status (2026-12-26):** `v3.5.0` is published (Linux 6.18.67 LTS with WireGuard, Mbed TLS 4.1.2 LTS with TLS 1.3). `DEV`
-is at **`3.6.0-rc1`** (`IPCAM1` runs `3.6.0` `ea2670ea` and `IPCAM2` runs `3.6.0-rc1` `816dd2b4` from flash, both `smoke-check.sh --full` 20/20 PASS). The TECKIN TS100 of issue #18 runs in trial mode
+**Field status (2026-12-28):** **`v3.6.1`** is released and signed (Linux 6.18.67 LTS, Mbed TLS 4.1.2 LTS with TLS 1.3, dual F6/F7 CI builds). Both `IPCAM1` (slot `b`, `b 0 1`) and `IPCAM2` (slot `a`, migrated without an SD card) run **`3.6.1-rc1`** on native **F7 A/B** flash (21–22 h overnight soak, `12–17 MiB` `MemAvailable`, zero drops, zero kernel errors). The TECKIN TS100 of issue #18 runs in trial mode
 ([compatibility.md](../compatibility.md)). What comes next: [a-faire-implementeur.md](a-faire-implementeur.md); what waits for a camera:
 [test-queue.md](test-queue.md).
 

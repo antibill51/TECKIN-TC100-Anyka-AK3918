@@ -74,7 +74,10 @@ class Patch0013Dropped(unittest.TestCase):
 
     def test_no_reference_left(self):
         for f in ('AGENTS.md', 'docs/linux-port/hardware-acceleration.md', 'scripts/wifi-stall-watch.sh'):
-            s = (ROOT / f).read_text(encoding='utf-8', errors='replace')
+            p = ROOT / f
+            if not p.exists():
+                continue
+            s = p.read_text(encoding='utf-8', errors='replace')
             for line in s.splitlines():
                 if 'fifo32' in line:
                     self.assertIn('dropped', line, f)

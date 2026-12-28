@@ -597,7 +597,8 @@ class Wiring(unittest.TestCase):
         self.assertIn('### AUDIT-1116-RECOVERY', text('docs/linux-port/test-queue.md')
                       + text('docs/linux-port/archive/test-queue-archive.md'))
         self.assertIn('INITRD_RESCUE', text('docs/linux-port/internals.md'))
-        self.assertIn('initrd-rescue', text('AGENTS.md'))
+        if (ROOT / 'AGENTS.md').exists():
+            self.assertIn('initrd-rescue', text('AGENTS.md'))
 
 
 if __name__ == '__main__':

@@ -17,7 +17,14 @@ the camera.
 **Guides:** [Installation guide](docs/install.md) · [Guide d'installation (français)](docs/install.fr.md) ·
 [Known issues](docs/known-issues.md) · [Changelog](CHANGELOG.md) · [Contributing & UART](CONTRIBUTING.md)
 
-**Current release:** [3.6.0](https://github.com/morgeek/TECKIN-TC100-Anyka-AK3918/releases/tag/v3.6.0) (2026-12-26), validated on both test cameras (`IPCAM1` on native **F7 A/B** flash, `IPCAM2` on **F6** flash; 12 h soak, zero drops, zero kernel errors). A camera on 3.5.x, 3.4.0, 3.3.0, 3.2.x or 3.0.x updates from its web page (*Check for update*, or the signed `tc100-3.6.0-update.tar`) and keeps all its settings. What changed: [release notes](v3/install/RELEASE-NOTES.md) · [changelog](CHANGELOG.md).
+**Current release:** [3.6.1](https://github.com/morgeek/TECKIN-TC100-Anyka-AK3918/releases/tag/v3.6.1) (2026-12-28), validated across a 21–22 h overnight soak on both test cameras (`IPCAM1` & `IPCAM2`, both on native **F7 A/B** flash with **12–17 MiB** `MemAvailable`, zero drops, zero kernel errors; `IPCAM2` migrated F6 → F7 **without an SD card**, `IPCAM1` updated via **slot B** with automatic `boot-guard` confirmation). A camera on 3.6.0, 3.5.x, 3.4.0, 3.3.0, 3.2.x or 3.0.x updates from its web page (*Check for update*, or the signed `tc100-3.6.1-update.tar` for F6 / `tc100-3.6.1-f7-update.tar` for F7 A/B) and keeps all its settings. What changed: [release notes](v3/install/RELEASE-NOTES.md) · [changelog](CHANGELOG.md).
+
+| | |
+|---|---|
+| **Kernel & libc** | Linux **6.18.67 LTS**, `musl` 1.2.6, zero proprietary vendor libraries |
+| **Video & streaming** | Free hardware **H.265 / H.264 / JPEG** encoding (`src/h265enc/`), RTSP, WebRTC (WHEP), ONVIF Profile T |
+| **Flash & safety** | **F7 A/B** dual-slot layout with automatic rollback & SD-less migration (`64 KiB` settings slots), zero U-Boot change |
+| **Security & CI** | Ed25519 signed OTA (`UPDATE_REQUIRE_SIG=1`), TLS 1.3 / Mbed TLS 4.1, `HARDEN=1`, `libFuzzer` (13 network parsers), dual F6/F7 CI builds, reproducible `SOURCE_DATE_EPOCH` |
 
 What 3.6.0 brings on top of 3.5.0:
 - **Modular architecture (`REF-01`..`REF-05`)**: RTSP (`src/tc100rtsp/`, zero warnings), ONVIF (`src/onvifd/`), MQTT (`scripts/mqtt.d/`), CGI (`scripts/state.d/`, `scripts/action.d/`), and Web UI (`src/webui/settings/`).
@@ -224,6 +231,17 @@ button). Send it with the *Hardware compatibility report* form. Tested cameras a
 ## For developers
 
 Kernel patch series, build and CI, test loop, status and open items: **[docs/linux-port/README.md](docs/linux-port/README.md)**.
+
+### Reusable open-source building blocks
+
+Several standalone components in this repository are useful beyond the TC100 (OpenIPC, Thingino, other `AK3918EV300` clones, and small 8 MiB SPI NOR devices):
+
+- **Linux 6.18 LTS `AK3918EV300` port** (`patches/kernel-6.18/series/`, `defconfig`): polled SPI NOR, clock setup (validated 480 MHz core PLL), ALSA audio, `JX-F23` MIPI sensor + GPIO 49 reset, and `RTL8188FU` Wi-Fi.
+- **100% free hardware H.265/H.264/JPEG encoder** (`src/h265enc/freeenc.h`, `src/libakuio/`, `src/tc100rtsp/`): replaces the proprietary Anyka `libakvenc` / `libakaudio` / `libisp` stack under `musl`.
+- **`anyka8` U-Boot environment tool** (`v3/install/envtool.c`): reads/writes the 8-byte `ff ff ff ff` + CRC-32/BZIP2 header used by 2020–2021 Anyka forks ([details](docs/hardware-variants.md#the-anyka-8-byte-u-boot-environment-anyka8)).
+- **Symmetric F7 A/B flash without touching U-Boot** (`v3/linux66-sd/ab-slot.sh`, `v3/S39tc100-linux66`, `v3/install/migrate-f6-to-f7.sh`): dual-slot boot selection, automatic rollback, dynamic `64 KiB` settings slots, and SD-less RAM migration ([design](docs/linux-port/plan-f7-partitions.md)).
+- **Lightweight Ed25519 update signing** (`src/sigcheck/` via Monocypher, `scripts/sign_update.py`, `scripts/sign-release.sh`): no OpenSSL required on target.
+- **Minimalist `musl` daemons for 64 MiB RAM** (`src/httpfront/`, `src/whep/`, `src/httpsd/`, `src/fetch/`, `src/mdnsd/`, `src/onvifd/`, `src/mqttd/`).
 
 Technical material that used to be in this README (flash layout, how it works, the hardware and OpenIPC, where the
 project comes from, repository structure, HTTPS reverse proxy, the full feature list) is in

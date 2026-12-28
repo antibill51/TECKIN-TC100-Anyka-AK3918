@@ -70,10 +70,32 @@ unclean_prev() {
 
 uptime_s() { _u=0; read -r _u _r < "$UPTIME" 2>/dev/null; _u=${_u%.*}; case "$_u" in ''|*[!0-9]*) _u=0 ;; esac; echo "$_u"; }
 
+AB_BIN=${AB_BIN:-/mnt/v3/linux66-sd/ab-slot.sh}
+AB_STATE=${AB_STATE:-$CFG/ab-slot.state}
+ab_step() {
+  [ -r "$AB_BIN" ] || return 0
+  sh "$AB_BIN" present >/dev/null 2>&1 || return 0
+  set -- $(sh "$AB_BIN" read-state "$AB_STATE" 2>/dev/null)
+  _as=$1; _at=$2; _ag=$3
+  if [ "$1" = "" ] || [ "$_ag" = 1 ]; then return 0; fi
+  case "$ab_cmd" in
+    start)
+      if [ "$_at" -gt 0 ]; then
+        _nt=$((_at - 1))
+        sh "$AB_BIN" set-pending "$_as" "$_nt" "$AB_STATE" >/dev/null 2>&1
+        log "F7 A/B: trial boot on slot $_as (tries left: $_nt)"
+      fi ;;
+    ok)
+      sh "$AB_BIN" mark-good "$_as" "$AB_STATE" >/dev/null 2>&1
+      log "F7 A/B: slot $_as confirmed healthy" ;;
+  esac
+}
+
 case "$1" in
 start)
   rm -f "$FLAG"
   enabled || exit 0
+  ab_cmd=start; ab_step
   n=$(count); n=$((n + 1)); [ "$n" -gt $((BG_MAX + 1)) ] && n=$((BG_MAX + 1))
   # The save is synchronous (~10 s before the video starts) when this start follows a crash or when the count was
   # already >= 1 (a boot loop is under way): the video starts ~5 s after a background save began, so a crash at video
@@ -94,6 +116,7 @@ start)
 ok)
   enabled || exit 0
   [ "$(uptime_s)" -ge "$BG_OK_S" ] || exit 0
+  ab_cmd=ok; ab_step
   set_count 0 ;;
 clear)
   enabled || exit 0

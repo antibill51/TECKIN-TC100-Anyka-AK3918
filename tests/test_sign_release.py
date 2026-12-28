@@ -38,6 +38,11 @@ assets = os.path.join(d, 'assets')
 def opt(n):
     return a[a.index(n) + 1]
 if a[:2] == ['auth', 'status']:
+    if os.path.exists(os.path.join(d, 'noactiveflag')) and '--active' in a:
+        sys.stderr.write('unknown flag: --active\n')
+        sys.exit(1)
+    if os.path.exists(os.path.join(d, 'inactivebad')) and '--active' not in a:
+        sys.exit(1)
     sys.exit(1 if os.path.exists(os.path.join(d, 'loggedout')) else 0)
 if a[:2] == ['release', 'view']:
     print(json.dumps({'assets': [{'name': n, 'size': os.path.getsize(os.path.join(assets, n))} for n in sorted(os.listdir(assets))]}))
@@ -248,6 +253,18 @@ class SignRelease(unittest.TestCase):
     def test_gh_not_logged_in(self):
         (self.t / 'gh/loggedout').write_text('')
         self.assert_refused('gh is not logged in')
+
+    def test_gh_active_account_ignores_expired_inactive(self):
+        (self.t / 'gh/inactivebad').write_text('')
+        rc, out, _ = self.run_sign('v3.5.0')
+        self.assertEqual(rc, 0, out)
+        self.assert_signed_release()
+
+    def test_gh_old_cli_without_active_flag_falls_back(self):
+        (self.t / 'gh/noactiveflag').write_text('')
+        rc, out, _ = self.run_sign('v3.5.0')
+        self.assertEqual(rc, 0, out)
+        self.assert_signed_release()
 
     def test_version_mismatch_and_bad_tag(self):
         for f in self.assets.iterdir():

@@ -13,8 +13,39 @@
 # of /proc/net/wireless).
 # Used by wifi-quality.sh, mqtt-bridge.sh, www/cgi-bin/{dash,metrics,statelib}.cgi. Each caller decides how
 # "unknown" is printed (JSON null, Prometheus: no sample).
+_wifi_dbm_to_qual() {
+  # Standard 0..100 quality approximation from dBm (-100 dBm -> 0, -50 dBm or better -> 100).
+  _wdq=$(( ($1 + 100) * 2 ))
+  [ "$_wdq" -lt 0 ] && _wdq=0
+  [ "$_wdq" -gt 100 ] && _wdq=100
+  WIFI_QUAL="$_wdq"
+}
 wifi_signal_read() {
   WIFI_DBM=""; WIFI_QUAL=""; WIFI_IF=""
+  # With "nl80211" (used by mqtt-bridge.sh), prefer fresh /tmp/wifi-signal.avg or `iw dev wlan0 link`
+  # to avoid triggering the kernel's deprecated wireless-extensions (WEXT) warning on /proc/net/wireless.
+  if [ "${1:-}" = nl80211 ] && [ -z "${WIFI_PROC_FILE:-}" ]; then
+    _ws_avg="${WIFI_AVG_FILE:-/tmp/wifi-signal.avg}"
+    if [ -r "$_ws_avg" ]; then
+      _ws_t=""; _ws_a=""; read -r _ws_t _ws_a < "$_ws_avg"
+      _ws_u=0; read -r _ws_u _ws_r < "${WIFI_UPTIME_FILE:-/proc/uptime}" 2>/dev/null; _ws_u=${_ws_u%.*}
+      case "$_ws_t" in ''|*[!0-9]*) ;; *)
+        case "$_ws_a" in -[0-9]|-[0-9][0-9]|-10[0-9]|-110)
+          if [ $((_ws_u - _ws_t)) -ge 0 ] && [ $((_ws_u - _ws_t)) -le 180 ]; then
+            WIFI_IF=wlan0; WIFI_DBM="$_ws_a"; _wifi_dbm_to_qual "$_ws_a"
+            return 0
+          fi ;; esac ;;
+      esac
+    fi
+    _ws_iw=/mnt/ext/bin/iw
+    [ -x "$_ws_iw" ] || _ws_iw=$(command -v iw 2>/dev/null || true)
+    if [ -n "$_ws_iw" ] && [ -d /sys/class/net/wlan0 ]; then
+      _ws_sig=$("$_ws_iw" dev wlan0 link 2>/dev/null | sed -n 's/^[[:space:]]*signal:[[:space:]]*\(-[0-9]*\).*/\1/p' | head -n 1)
+      case "$_ws_sig" in -[0-9]|-[0-9][0-9]|-10[0-9]|-110)
+        WIFI_IF=wlan0; WIFI_DBM="$_ws_sig"; _wifi_dbm_to_qual "$_ws_sig"
+        return 0 ;; esac
+    fi
+  fi
   _ws_src="${WIFI_PROC_FILE:-/proc/net/wireless}"
   [ -r "$_ws_src" ] || return 1
   while read -r _ws_if _ws_st _ws_lk _ws_lv _ws_rest; do

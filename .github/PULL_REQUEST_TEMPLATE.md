@@ -3,6 +3,7 @@
 
 ## Camera / hardware impact
 - [ ] Does **not** touch U-Boot, `boot`, `mac`, or the bootloader environment
+- [ ] Flash layout checked (**F6** single `stack` vs **F7 A/B** `stack_a`/`stack_b` — no cross-layout kernel flash)
 - [ ] Tested on real hardware (camera model / kernel / mode: SD trial or flash) — or host-only change
 - [ ] Added/updated an entry in `docs/linux-port/test-queue.md` (with a switch to turn the change off) if it needs camera testing
 

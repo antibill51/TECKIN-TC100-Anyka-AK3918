@@ -153,6 +153,11 @@ jobs:
           cp kernel-out/oipc.img output/
           # the same line as the uImage step writes (run there from linux-src)
           echo "$(md5sum < output/oipc.img | cut -d' ' -f1)  ../output/oipc.img" > output/oipc.img.md5
+          if [ -f kernel-out/oipc-f7.img ]; then
+            (cd kernel-out && md5sum -c oipc-f7.img.md5)
+            cp kernel-out/oipc-f7.img output/
+            md5sum output/oipc-f7.img > output/oipc-f7.img.md5
+          fi
           echo "### Kernel from the cache (no kernel input changed): oipc.img md5 $(cut -c1-32 kernel-out/oipc.img.md5)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Clone the Linux 6.18 stable tree (tag pinned in .github/ci-pins.sh)
@@ -248,6 +253,42 @@ jobs:
           cp .config ../kernel-out/config
           gzip -n -c vmlinux > ../kernel-out/vmlinux.gz
           (cd ../kernel-out && md5sum oipc.img > oipc.img.md5)
+          # Dual F6/F7 output: also build oipc-f7.img (F7 A/B partition table) from the exact same zImage
+          DTS_SRC="arch/arm/boot/dts/anyka/ak3918ev300-tc100.dts"
+          DTS_F7="arch/arm/boot/dts/anyka/ak3918ev300-tc100-f7.dts"
+          DTB_F7="arch/arm/boot/dts/anyka/ak3918ev300-tc100-f7.dtb"
+          if [ -f "$DTS_SRC" ]; then
+            python3 - "$DTS_SRC" "$DTS_F7" <<'PY'
+          import re, sys
+          src, dst = sys.argv[1], sys.argv[2]
+          s = open(src, 'r', encoding='utf-8').read()
+          old = re.compile(
+              r'partition@43b000\s*\{[^}]*\};\s*'
+              r'partition@7ce000\s*\{[^}]*\};\s*'
+              r'partition@7ee000\s*\{[^}]*\};\s*'
+              r'partition@7f7000\s*\{[^}]*\};',
+              re.S,
+          )
+          new = (
+              'partition@43b000 {\n\t\t\t\t\tlabel = "stack_a";\n\t\t\t\t\treg = <0x43b000 0x1cf000>;\n\t\t\t\t};\n'
+              '\t\t\t\tpartition@60a000 {\n\t\t\t\t\tlabel = "stack_b";\n\t\t\t\t\treg = <0x60a000 0x1cf000>;\n\t\t\t\t};\n'
+              '\t\t\t\tpartition@7d9000 {\n\t\t\t\t\tlabel = "vendor";\n\t\t\t\t\treg = <0x7d9000 0x007000>;\n\t\t\t\t};\n'
+              '\t\t\t\tpartition@7e0000 {\n\t\t\t\t\tlabel = "cfga";\n\t\t\t\t\treg = <0x7e0000 0x010000>;\n\t\t\t\t};\n'
+              '\t\t\t\tpartition@7f0000 {\n\t\t\t\t\tlabel = "cfgb";\n\t\t\t\t\treg = <0x7f0000 0x010000>;\n\t\t\t\t};'
+          )
+          out, n = old.subn(new, s, count=1)
+          assert n == 1, f'expected 1 F6 partition block, matched {n}'
+          open(dst, 'w', encoding='utf-8').write(out)
+          PY
+            cpp -nostdinc -I include -I arch/arm/boot/dts -undef -x assembler-with-cpp "$DTS_F7" | dtc -I dts -O dtb -o "$DTB_F7" -
+            cat arch/arm/boot/zImage "$DTB_F7" > arch/arm/boot/zImage-dtb-f7
+            SOURCE_DATE_EPOCH="$KERNEL_SOURCE_DATE_EPOCH" mkimage -A arm -O linux -T kernel -C none -a 0x80008000 -e 0x80008000 -n "Linux $KSER True V3 F7 A/B" -d arch/arm/boot/zImage-dtb-f7 oipc-f7.img
+            grep -qa 'partition@60a000' oipc-f7.img && ! grep -qa 'partition@7ce000' oipc-f7.img
+            cp oipc-f7.img ../output/oipc-f7.img
+            cp oipc-f7.img ../kernel-out/oipc-f7.img
+            md5sum ../output/oipc-f7.img > ../output/oipc-f7.img.md5
+            (cd ../kernel-out && md5sum oipc-f7.img > oipc-f7.img.md5)
+          fi
 
       - name: Flash budget gate (kernel must fit the 2 MiB KERNEL region)
         run: |
@@ -347,7 +388,7 @@ jobs:
           # src/webui/package-lock.json pins esbuild 0.25.12 and the integrity hash of every package (npm ci checks it)
           npm ci --prefix src/webui --no-audit --no-fund --fetch-retries=5 --fetch-retry-mintimeout=5000 --fetch-timeout=120000 >/dev/null
           MINIFY_WWW=1 READELF=arm-linux-gnueabi-readelf sh v3/build-stack.sh output/tc100test base-rootfs/rootfs.cpio.gz output/stack
-          sh v3/build-release.sh output/stack output/oipc.img output/tc100test/oipcrd66.gz output/envtool output/release
+          sh v3/build-release.sh output/stack output/oipc.img output/tc100test/oipcrd66.gz output/envtool output/release output/oipc-f7.img
 
       - name: Flash budget gate (stack, initramfs, vendor partition)
         run: |
@@ -462,6 +503,8 @@ jobs:
           path: |
             output/oipc.img
             output/oipc.img.md5
+            output/oipc-f7.img
+            output/oipc-f7.img.md5
             output/tc100test/
 
       - name: Pack kernel symbols (to decode Oops traces)

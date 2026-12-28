@@ -7,7 +7,7 @@
 #   OUT       gets tc100-<version>-sd.zip (everything for the SD card) and tc100-<version>-update.tar (the web update)
 # Only free files: the camera's sensor tuning (isp.conf) comes from each camera at install (v3/install; no vendor libraries since 3.0.1-rc34).
 set -eu
-S=${1:?usage: build-release.sh STACKOUT KERNEL INITRD ENVTOOL OUT}; K=${2:?kernel}; I=${3:?initrd}; E=${4:?envtool}; OUT=${5:?out}
+S=${1:?usage: build-release.sh STACKOUT KERNEL INITRD ENVTOOL OUT [KERNEL_F7]}; K=${2:?kernel}; I=${3:?initrd}; E=${4:?envtool}; OUT=${5:?out}; KF7=${6:-}
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 KERNEL_MAX=2097152 INITRD_SIZE=2012654
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
@@ -75,4 +75,12 @@ cp "$S/stack.sqfs" "$U/"; cp "$K" "$U/c66.img"; cp "$I" "$U/c66rd.gz"; cp "$S/tr
 # SHA256SUMS.sig is NOT made here, an unsigned package is the normal CI output (scripts/sign_update.py adds the signature).
 sha256_of() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
 ( cd "$U" && md5sum stack.sqfs c66.img c66rd.gz VERSION > MD5SUMS && sha256_of VERSION stack.sqfs c66.img c66rd.gz MD5SUMS > SHA256SUMS && mktar "$OUT/tc100-$VER-update.tar" VERSION stack.sqfs c66.img c66rd.gz MD5SUMS SHA256SUMS )
+# Optional F7 A/B update package (identical user space + initrd, F7 DTB kernel) when KERNEL_F7 exists
+if [ -n "$KF7" ] && [ -f "$KF7" ]; then
+	[ "$(wc -c < "$KF7")" -le 1892352 ] || { echo "F7 kernel does not fit U-Boot flashload cap" >&2; exit 1; }
+	grep -qa 'partition@60a000' "$KF7" && ! grep -qa 'partition@7ce000' "$KF7" || { echo "KERNEL_F7 does not carry F7 A/B DTB" >&2; exit 1; }
+	UF7=$OUT/update-f7; rm -rf "$UF7"; mkdir -p "$UF7"
+	cp "$S/stack.sqfs" "$UF7/"; cp "$KF7" "$UF7/c66.img"; cp "$I" "$UF7/c66rd.gz"; cp "$S/tree/VERSION" "$UF7/"
+	( cd "$UF7" && md5sum stack.sqfs c66.img c66rd.gz VERSION > MD5SUMS && sha256_of VERSION stack.sqfs c66.img c66rd.gz MD5SUMS > SHA256SUMS && mktar "$OUT/tc100-$VER-f7-update.tar" VERSION stack.sqfs c66.img c66rd.gz MD5SUMS SHA256SUMS )
+fi
 ls -l "$OUT"/*.zip "$OUT"/*.tar

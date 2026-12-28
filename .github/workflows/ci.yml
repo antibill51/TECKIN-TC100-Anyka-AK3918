@@ -201,6 +201,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install clang (libFuzzer, AddressSanitizer)
         run: sudo apt-get update -o Acquire::Retries=3 && sudo apt-get install -y -qq -o Acquire::Retries=3 clang
+      - name: Restore/save libFuzzer corpus cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: fuzz-out
+          key: libfuzzer-${{ hashFiles('tests/fuzz/**') }}-${{ github.run_id }}
+          restore-keys: |
+            libfuzzer-${{ hashFiles('tests/fuzz/**') }}-
+            libfuzzer-
       - name: Build every harness and run it
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then

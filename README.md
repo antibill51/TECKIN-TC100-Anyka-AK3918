@@ -1,5 +1,10 @@
 # TECKIN TC100/TS100 (outdoor version) — free firmware
 
+[![CI](https://github.com/morgeek/TECKIN-TC100-Anyka-AK3918/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/morgeek/TECKIN-TC100-Anyka-AK3918/actions/workflows/ci.yml)
+[![Build Linux 6.18](https://github.com/morgeek/TECKIN-TC100-Anyka-AK3918/actions/workflows/build-firmware.yml/badge.svg?branch=main)](https://github.com/morgeek/TECKIN-TC100-Anyka-AK3918/actions/workflows/build-firmware.yml)
+[![Release](https://img.shields.io/github/v/release/morgeek/TECKIN-TC100-Anyka-AK3918)](https://github.com/morgeek/TECKIN-TC100-Anyka-AK3918/releases/latest)
+[![License: GPL v2](https://img.shields.io/badge/License-GPL_v2-blue.svg)](LICENSE)
+
 Free, local-only firmware (Linux 6.18 LTS) for the **TECKIN TC100 / TECKIN Click / TS100 (in progress)** indoor camera. It replaces the cloud
 app with a camera that lives on your own network: a video stream for Frigate or any recorder, a live view in the browser,
 Home Assistant, ONVIF and recording to a microSD card. No cloud, no account; by default the only connection the camera
@@ -25,6 +30,21 @@ the camera.
 | **Video & streaming** | Free hardware **H.265 / H.264 / JPEG** encoding (`src/h265enc/`), RTSP, WebRTC (WHEP), ONVIF Profile T |
 | **Flash & safety** | **F7 A/B** dual-slot layout with automatic rollback & SD-less migration (`64 KiB` settings slots), zero U-Boot change |
 | **Security & CI** | Ed25519 signed OTA (`UPDATE_REQUIRE_SIG=1`), TLS 1.3 / Mbed TLS 4.1, `HARDEN=1`, `libFuzzer` (13 network parsers), dual F6/F7 CI builds, reproducible `SOURCE_DATE_EPOCH` |
+| **Measured footprint** | **64 MiB RAM** (`12–17 MiB` `MemAvailable`), **8 MiB SPI NOR**, **480 MHz** validated core PLL (vs 640 MHz instability), **21–22 h** overnight soak (`0` drops) |
+
+Deep dive: **[Engineering Case Study](docs/engineering-case-study.md)** (constraints, silicon debugging, F7 A/B without touching U-Boot, security & verification).
+
+```mermaid
+flowchart LR
+    S["JX-F23 Sensor (MIPI)"] --> VI["ak39-vi + ISP (Linux 6.18)"]
+    VI --> ENC["Free H.265/H.264/JPEG Encoder"]
+    ENC --> RTSP["tc100_rtsp (RTSP / MP4)"]
+    RTSP --> WHEP["tc100-whep (WebRTC)"]
+    RTSP --> NVR["Frigate / Home Assistant"]
+    UI["httpfront + tc100-httpsd (TLS 1.3)"] --> NVR
+    CTRL["onvifd / mqttd / supervisord"] --> NVR
+    FLASH["8 MiB SPI NOR (F7 A/B: stack_a / stack_b + 64 KiB cfg)"] -.-> VI
+```
 
 What 3.6.0 brings on top of 3.5.0:
 - **Modular architecture (`REF-01`..`REF-05`)**: RTSP (`src/tc100rtsp/`, zero warnings), ONVIF (`src/onvifd/`), MQTT (`scripts/mqtt.d/`), CGI (`scripts/state.d/`, `scripts/action.d/`), and Web UI (`src/webui/settings/`).

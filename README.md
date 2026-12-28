@@ -159,9 +159,7 @@ each step, in the **[installation guide](docs/install.md)** ([en français](docs
 6. **Install into the camera** (without `ESSAI.txt` the card does it by itself; in trial mode use Settings → Update &
    backup → *Install to flash*). From then on the camera runs without the card and updates from the web page.
 
-**Already on 3.0.x, 3.2.x, 3.3.0, 3.4.0 or 3.5.x?** Settings → Update & backup → Firmware update with `tc100-3.6.0-update.tar`: about 2
-minutes, all settings kept. Use only the file named `tc100-<version>-update.tar` (the signed package); a file ending in
-`-update-unsigned.tar` is the same build before signing and a camera refuses it. On a trial card (`ESSAI.txt`) the web login is `root` / `pass`.
+** On a trial card (`ESSAI.txt`) the web login is `root` / `pass`.
 
 ---
 

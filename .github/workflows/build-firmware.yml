@@ -138,7 +138,7 @@ jobs:
       - name: Kernel cache
         id: kcache
         if: ${{ !github.event.inputs.venc_pool && github.event.inputs.test_hrtimers != 'true' }}
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: kernel-out
           key: kernel-${{ steps.kkey.outputs.tools }}-${{ hashFiles('patches/kernel-6.18/series/**', 'patches/kernel-6.18/defconfig', '.github/ci-pins.sh', '.github/workflows/build-firmware.yml') }}
@@ -304,7 +304,7 @@ jobs:
           path: base-rootfs
 
       - name: Cache musl sysroot
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: build/musl
           key: musl-1.2.6-${{ hashFiles('v3/musl/build-musl.sh') }}
@@ -412,7 +412,7 @@ jobs:
 
       - name: NVD data cache
         if: startsWith(github.ref, 'refs/tags/v3') || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: cve-work/nvd
           key: nvd-${{ steps.nvdweek.outputs.week }}

@@ -13,7 +13,7 @@ are lost at every reboot; the rc4 reboots restarted the MEMWATCH clock and the r
 | Entry | Build | Status | Evidence, or what is missing |
 |---|---|---|---|
 | FAILCOUNT | rc2 | **passed by field** | counters 0 on both over ~28-38 h on rc2/rc4, `starts` +1 across the 24/11 18:22 restart, hourly rows; a literal `kill -TERM` stays for the kill loop |
-| DN-FLAP | rc2 | **passed by field** | .11: no round trip on two nights (4-9 a night on 3.0.1); .24: one 3-min round trip then held all night. `held back` lines to quote tonight |
+| DN-FLAP | rc2 | **passed by field** | IPCAM2: no round trip on two nights (4-9 a night on 3.0.1); IPCAM1: one 3-min round trip then held all night. `held back` lines to quote tonight |
 | AWB-NIGHT | rc2 | **mechanism passed** | `rex=256` in all night samples, day gains resumed and saved, no night state. The bit-rate criterion moves to NIGHT-CEIL; evening hand-over line to read tonight |
 | VBR-QP-01 | 3.0.1 | **passed by field** | rc2 day 88-380 kbit/s at 24 fps vs ~1580 with QP 27; default 33 |
 | KRN-02 | 3.0.1 | **passed by field** | patch 0022 in every build since 14/11, no oops or hang (111 h on 3.0.1, rc2/rc4) |
@@ -31,8 +31,8 @@ are lost at every reboot; the rc4 reboots restarted the MEMWATCH clock and the r
 | B1-ONVIF, B2B3-CONF, B4-HUE, R1-MDENC, W1-PRIVFILL, W3-ZERO, R2-BUTTON, R3-MQTT, T1B5-PARITY, W5-AUDIT | rc3 | not exercised | each has a short check (section 2, session 2) |
 | CLEANUP-1124, SMALL-B-1124 | rc3 | partly | rc4 day watch only (1 h 40, counters 0); STAT-field comparison, night switch, mDNS TXT, ONVIF motion missing |
 | SMALL-A-1124 | rc3 | not exercised | cheap reads over the soak; R5 and R6 need one action each |
-| CI-PIN | rc4 | partly | .11 smoke test passed (BusyBox, dropbear, wpa_supplicant, iw, curl/mbedTLS, whep, MQTT); .24 clean boot. Missing: browser live view, the first update with this build's updater (rc4 -> rc5), the GitHub reproducibility runs |
-| WIFIQ-FORKS | rc4 | partly | outputs correct on the .11; fork count and `top` missing |
+| CI-PIN | rc4 | partly | IPCAM2 smoke test passed (BusyBox, dropbear, wpa_supplicant, iw, curl/mbedTLS, whep, MQTT); IPCAM1 clean boot. Missing: browser live view, the first update with this build's updater (rc4 -> rc5), the GitHub reproducibility runs |
+| WIFIQ-FORKS | rc4 | partly | outputs correct on IPCAM2; fork count and `top` missing |
 | HARDEN | rc2 | partly | ~1.6 days without restart; missing the `stack smashing` / `illegal instruction` grep and `top` before/after |
 | MEMWATCH | rc2 | partly | flat over 9 h and 19 h; the 3-day window never ran uninterrupted (reboots, no card) |
 | AWB-05-SAVED | rc1 | partly | old `awb.state` form accepted; the "from saved gains" restart line not quoted yet |
@@ -54,12 +54,11 @@ Install rc5 first: the 3-day soak restarts at every reboot while the cameras hav
    `button-watch` absent during the write), CI-PIN (this build's updater runs). Then the rc4 smoke test again.
 2. No video restart before the evening: read the AWB-NIGHT `AWB-05 paused (night)` line and the DN-FLAP `held back`
    lines (or `nightceil.csv`).
-3. NIGHT-CEIL check A: `nightceil.csv` `main_kbps` against `gain` for `bw=1` on both; check B: at the ceiling on the
-   .24, `controlscripts/rtsp-h26x restart` and compare the `stop` row, the `entered=start` switch row and the samples
+3. NIGHT-CEIL check A: `nightceil.csv` `main_kbps` against `gain` for `bw=1` on both; check B: at the ceiling on IPCAM1, `controlscripts/rtsp-h26x restart` and compare the `stop` row, the `entered=start` switch row and the samples
    after it (`starts` +1 is expected).
 4. Next morning, before any reboot: copy `nightceil.csv`, `memory*.csv` and the logs; SUBSTREAM-LOOP histogram
    (`grep 'rtsp: client .* closed' /tmp/logs/tc100_rtsp.log | sort | uniq -c`) next to the Frigate / go2rtc logs.
-5. If A and B say noise: one night on the .24 with `RTSP_NIGHT_VBR_QP_ADD=3` (or `RTSP_NIGHT_KBPS=900`).
+5. If A and B say noise: one night on IPCAM1 with `RTSP_NIGHT_VBR_QP_ADD=3` (or `RTSP_NIGHT_KBPS=900`).
 
 **Session 2: hands-on, 1-2 h with the owner at the camera (ssh from the Mac, UART optional).**
 Run with the bench (`RECETTE-BENCH` in `test-queue.md`, `tests/camera/README.md`): `recette-host.sh --camera IP` for the
@@ -140,7 +139,7 @@ Still pending (from before):
 6. Credentials-only tests: B1-ONVIF, ONVIF-02, RTSP-AUTH-01, R3-MQTT.
 7. Not blocking: MDNS-01 (iPhone / Windows / HA), AEC-01, ENC-01, AWB-01 step 3, PRES-01, INST-01, T1-QP-BENCH,
    HRTIMER-01 (post-final), `RTSP_FE_SUBBUF=1` (opt-in, can be dropped).
-8. WIFI-POWERON (`a-faire` B3) can be dropped: the .24's rc2 update and both rc4 updates were clean.
+8. WIFI-POWERON (`a-faire` B3) can be dropped: IPCAM1's rc2 update and both rc4 updates were clean.
 
 ## 4. Closures the tester can write now
 

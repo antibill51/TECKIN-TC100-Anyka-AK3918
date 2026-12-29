@@ -90,7 +90,7 @@ H0. BogoMIPS de /proc/cpuinfo.
 H4. minflt par fil sur 60 s avant et après la réserve : attendu ~98/s vers ~25/s au fil principal. Sans changement, H4 est infirmée ; chercher alors du côté du tampon de sortie de l’encodeur.
 H5. Valeur de pacing_us au démarrage ; à 0, l’écart mur/CPU vient du verrou ou de la préemption.
 C5. RTSP_UDPSG=1 pendant 10 min : utime du fil d’envoi doit baisser, stime rester à ~0,26 ms par paquet.
-H3. Forcer 10 images/s de jour sur la .11 et refaire la lecture par fil.
+H3. Forcer 10 images/s de jour sur IPCAM2 et refaire la lecture par fil.
 5. Ce qui manquait
 aud_send, aud_get, alaw, rec_audio_wanted, wfile, send_pkt, send_frame, qsend, qflush, sjob_new, sndq_put (tc100_rtsp.c).
 lis_scan, lis_count (alisten.c), live_scan, live_stream, rec_inputs, les boucles ISP et d’exposition.
@@ -146,7 +146,7 @@ C6. Il reste 35 à 50 forks/min hors extraits (supposé, H1).
 
 Moyenne des jobs montrés : 25 + 5 + 5 + 6, soit ~41, plus net-guard et divers.
 Le reste vient de scripts non montrés : boucle principale de mqtt-bridge.sh, net-guard.sh, cfg-persist.
-L’écart de la .24 (+22/min) peut venir de net-guard « chaque minute après un échec ».
+L’écart d'IPCAM1 (+22/min) peut venir de net-guard « chaque minute après un échec ».
 
 C7. Coût d’un fork (supposé, H2).
 

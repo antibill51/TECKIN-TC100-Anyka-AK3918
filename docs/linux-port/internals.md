@@ -214,7 +214,7 @@ What protects you:
 - Any doubt in the checks: nothing is written, the red LED says so and `tc100-3/STATUS.txt` says why.
 
 - **A power cut during the environment write** (a fraction of a second): `envtool` puts the original back when the
-  write fails, and if power is lost in the middle, U-Boot falls back to its built-in environment. Verified on `.11`
+  write fails, and if power is lost in the middle, U-Boot falls back to its built-in environment. Verified on IPCAM2
   (`2026-11-12`, read-only dump of `mtd0ro`): `bootcmd=run boot_normal` → `boot_normal=readcfg; run read_kernel; bootm ${loadaddr}`
   with `read_kernel=sf probe 0:0 ${sf_hz} 0; sf read ${loadaddr} ${kernel_addr} ${kernel_size}` (`loadaddr=0x82208000`,
   `kernel_addr=0x36000`, `kernel_size=0x200000`), so U-Boot still boots the stock firmware without a serial console.

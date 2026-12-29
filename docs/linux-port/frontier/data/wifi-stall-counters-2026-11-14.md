@@ -1,4 +1,4 @@
-# WIFI-STALL-01 step "counters", .11, rc43 (2026-11-14 10:00-10:09 UTC)
+# WIFI-STALL-01 step "counters", IPCAM2, rc43 (2026-11-14 10:00-10:09 UTC)
 Read-only. `wifi-stall-watch.sh 660` on the camera (1 line/s) + Mac `ping -D -i 0.5` (3 x 330). Link: channel 3, 20 MHz,
 MCS 7 short GI 72.2 Mbit/s, `iw link` signal -51 dBm (`/proc/net/wireless` level -16 a minute later), power save off,
 `tx retries` / `tx failed` / `beacon loss` 0, one RTSP client (main stream ~1.5 Mbit/s). wlan0: one TX queue (`tx-0`),

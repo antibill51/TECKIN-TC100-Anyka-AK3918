@@ -10,7 +10,7 @@
 ## Checks
 - [ ] No real LAN IPs, MACs, SSIDs, passwords, tokens, or `flash-stock.bin` in the diff or description (use `IPCAM1` / `192.0.2.x` / `192.168.77.x`)
 - [ ] Relevant tests pass (`sh tests/docker/local-ci.sh tests` or targeted `python3 -m unittest ...`)
-- [ ] Commit messages and trailers match repository guidelines (`AGENTS.md`)
+- [ ] Commit messages and trailers follow the ones already in the history
 
 ## Notes for reviewers
 - Risk, rollback / disable switch, screenshots if UI changed.

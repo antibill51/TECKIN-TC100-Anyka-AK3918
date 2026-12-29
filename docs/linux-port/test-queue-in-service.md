@@ -185,10 +185,10 @@ Pass: all five, no `psa_crypto_init failed` / `no random bytes` in the logs, RSS
 - **Pass criterion:** the same results as with curl, on both cameras, and no unexpected line in `tc100-fetch.log`. Then,
   in a follow-up: make it final and remove `curl`, `libcurl`, `libz`, `libatomic` from the image (about 310 KB).
 - Host tests: `tests/test_fetch.py` (local HTTP and TLS servers compared with curl; wrapper; fallback).
-- **2026-12-05 (IPCAM1 / `.24`, `DEV` `3.3.0-dev1` SD trial `47350469275`):** `/mnt/ext/bin/tc100-fetch` (`29,836` B)
+- **2026-12-05 (IPCAM1 / IPCAM1, `DEV` `3.3.0-dev1` SD trial `47350469275`):** `/mnt/ext/bin/tc100-fetch` (`29,836` B)
   tested directly against `https://api.github.com/zen` with verified TLS CA bundle (`-s --max-time 8 -w " http=%{http_code}\n"`):
   returned `200` (`Accessible for all.`), zero fallback logged in `/tmp/logs/tc100-fetch.log`; `/mnt/bin/curl` wrapper
-  also passed HTTPS `302` to `.11`, `UPDATE_CHECK=1 sh /mnt/scripts/update-check.sh` and
+  also passed HTTPS `302` to IPCAM2, `UPDATE_CHECK=1 sh /mnt/scripts/update-check.sh` and
   `sh /mnt/scripts/time-fallback.sh once` ran with `tc100-fetch.log` empty (`clean_no_fallback`). (Notify/Telegram/config-exchange/WHEP steps remain open.)
 - **2026-12-07, branch `DEV` (3.5.0, `[mbedtls4]` step 5, owner's decision):** `curl`, `libcurl` and `FETCH_CURL` are
   removed: `/mnt/bin/curl` runs `tc100-fetch` only, and what it does not implement now fails with exit code 2 (logged
@@ -212,7 +212,7 @@ Pass: all five, no `psa_crypto_init failed` / `no random bytes` in the logs, RSS
   placeholders, the error alerts); opening Multi-View shows still pictures only, the streams start on the click;
   a screen reader (or the browser's accessibility tree) names every field; no English text appeared in FR on the
   other pages.
-- **2026-12-05 (IPCAM2 / `.11`, `main` `b1513fcb` flash, automated HTTPS check):** `multiview.html` (`200`) serves EN
+- **2026-12-05 (IPCAM2 / IPCAM2, `main` `b1513fcb` flash, automated HTTPS check):** `multiview.html` (`200`) serves EN
   with `"Start all videos"` and `8` `aria-label`s; `backup.html` (`200`) has `3` `aria-label`s; `diagnostics.html`
   (`200`) has `lat_host` with `aria-label`. (Visual EN/FR browser walk-through remains with owner.)
 
@@ -253,7 +253,7 @@ Pass: all five, no `psa_crypto_init failed` / `no random bytes` in the logs, RSS
   `command/result` `failed`; `rm -rf /tmp/cfglock.rtspserver.conf` and retry: both work.
 - **Pass:** no lost change in (1) and (2), the stale save refused with the message, no lock left, the web pages and MQTT
   answer as before (no added delay a person notices).
-- **2026-12-05 (IPCAM2 / `.11`, `main` `b1513fcb` flash): PASS (steps 1, 3, 5).** Stale save on `boot.conf` via
+- **2026-12-05 (IPCAM2 / IPCAM2, `main` `b1513fcb` flash): PASS (steps 1, 3, 5).** Stale save on `boot.conf` via
   `configeditor.cgi?cmd=save` refused with `{"ok":false,"error":"The file changed since it was loaded, reload it; nothing was saved","code":"stale"}`;
   live `/tmp/cfglock.rtspserver.conf` holder caused `action.cgi?cmd=image-flip` to wait `6.29 s` and answer
   `Settings write failed (busy or SD card error); nothing restarted, retry.`; zero `/tmp/cfglock.*` leftover.
@@ -290,7 +290,7 @@ Pass: all five, no `psa_crypto_init failed` / `no random bytes` in the logs, RSS
      --data 'v=0' http://CAM/cgi-bin/whep.cgi` answers 415.
   6. Logs page: dmesg and the video log display as before.
 - **Pass:** 1-6, and no other change of behaviour in the web pages.
-- **2026-12-05 (IPCAM2 / `.11`, `main` `b1513fcb` flash): PASS (steps 3, 5).** `whep.cgi` POST without
+- **2026-12-05 (IPCAM2 / IPCAM2, `main` `b1513fcb` flash): PASS (steps 3, 5).** `whep.cgi` POST without
   `Content-Type: application/sdp` returned `415 Content-Type must be application/sdp`; `configeditor.cgi` rejected
   `onvif.conf` (`ONVIF_PORT=99999`) and `notify.conf` (unterminated quote) with `Invalid configuration syntax or value (...)`
   preserving originals; saving & restoring `mqtt.conf` kept `-rw-------` (`0600`). (Steps 1–2 `update.cgi` without SD
@@ -368,11 +368,11 @@ Pass: all five, no `psa_crypto_init failed` / `no random bytes` in the logs, RSS
   6. Control: `WIFI_RESCUE_HOSTAPD=1`, step 1-2 again: `ap.tool` = `hostapd`.
 - **Pass:** steps 2-5 with `wpa_supplicant`, no `did not bring the access point up` line, no kernel warning
   (`dmesg`), the station Wi-Fi unchanged after each stop.
-- **2026-12-05 (IPCAM1 / `.24`, `DEV` `3.3.0-dev1` SD trial `47350469275`): PASS (steps 1, 2, 4).**
+- **2026-12-05 (IPCAM1 / IPCAM1, `DEV` `3.3.0-dev1` SD trial `47350469275`): PASS (steps 1, 2, 4).**
   `WR_BOOT_CONF=/tmp/f2-boot.conf sh /mnt/scripts/wifi-rescue.sh start-ap test` (`rc=0`) brought up the rescue AP with
   `ap.tool=wpa_supplicant` (`wpa_cli status`: `freq=2437`, `ssid=TC100-ABCD`, `mode=AP`, `wpa_state=COMPLETED`;
   `udhcpd` started; log: `access point TC100-ABCD up on channel 6 with wpa_supplicant (test), web at http://10.42.0.1`);
-  after 12 s, `stop-ap` (`rc=0`) cleanly returned `.24` to home Wi-Fi with one station `wpa_supplicant` pid,
+  after 12 s, `stop-ap` (`rc=0`) cleanly returned IPCAM1 to home Wi-Fi with one station `wpa_supplicant` pid,
   `rtsp-h26x` `HEALTHY`, `0` oops. (Steps 3 phone client association & 5 home AP cut remain with owner.)
 
 ## Audit of 2026-12-03 (`[fix-1203]`): script, supervisor and RTSP server fixes (branch `main`)
@@ -454,7 +454,7 @@ The items are AU-xx of `docs/linux-port/a-faire-implementeur.md` on `DEV` ("Audi
 - **Pass:** CPU of `tc100_rtsp` equal or lower than the old build (expect about 1 % less with audio over TCP);
   sound in VLC over TCP as before; first picture at once on H.264 and H.265; RSS about 1 MB lower 70 s after the
   recording stopped, the log line present, the next recording fine; AWB unchanged; no new `closed` reasons in the log.
-- **2026-12-05 (IPCAM2 / `.11`, `main` `b1513fcb` flash, runtime check):** `tc100_rtsp` `HEALTHY`, 2 clients,
+- **2026-12-05 (IPCAM2 / IPCAM2, `main` `b1513fcb` flash, runtime check):** `tc100_rtsp` `HEALTHY`, 2 clients,
   `cap 123 / enc 123`, `0` drops / `pic_fail`, `Pss 567 kB / Rss 1148 kB`, `cpu-profile.sh 30` clean. (10-min VLC TCP
   audio & SD recording 60 s ring release remain open.)
 
@@ -476,7 +476,7 @@ The items are AU-xx of `docs/linux-port/a-faire-implementeur.md` on `DEV` ("Audi
   Then `NIGHT_STYLE=0` in Settings -> Day / night: at the next switch no `night parameter set` line. Then
   `RTSP_ABR=0` in `rtsp.env` and a restart: no ABR step in the log when a client lags.
 - **Pass:** the same behaviour as 3.2.x with the shipped settings, each switch still turns its feature off.
-- **2026-12-05 (IPCAM2 / `.11`, `main` `b1513fcb` flash): PASS (defaults check).** None of the 8 removed launcher exports
+- **2026-12-05 (IPCAM2 / IPCAM2, `main` `b1513fcb` flash): PASS (defaults check).** None of the 8 removed launcher exports
   appeared in `/proc/$(pidof tc100_rtsp)/environ` (only `RTSP_ALSA_DIRECT=1` from `rtsp.env`); `tc100_rtsp.log` confirmed
   `audio: processing: high-pass on, gate and level on, muted while the speaker plays on`,
   `motion from the encoder frame sizes: on`, `low light: 10 fps ...`, and no `arecord` process.
@@ -508,7 +508,7 @@ The items are AU-xx of `docs/linux-port/a-faire-implementeur.md` on `DEV` ("Audi
   test runs it); a normal web update still ends with the restart, and after it the reset button is on or off as
   set in Services.
 - **Pass:** the six parts; the boot not slower.
-- **2026-12-05 (IPCAM2 / `.11`, `main` `b1513fcb` flash): PASS (flash mode, steps 1, 2, 4, 5).** `boot-trace.txt`
+- **2026-12-05 (IPCAM2 / IPCAM2, `main` `b1513fcb` flash): PASS (flash mode, steps 1, 2, 4, 5).** `boot-trace.txt`
   improved from `55.81 s` (`3.2.1`) to `50.78 s` (`step_12b -> 12b2` `7.70 s -> 2.00 s`); `/lib/firmware/anyka/isp.conf`
   = `69,548` B; `/mnt/scripts/wifi-stall-watch.sh` absent; `HTTPS=1` (`tc100-httpsd`), `tc100-onvifd`, `tc100-mqttd`,
   `tc100-supervisord` and `tc100_rtsp` all up; all `/mnt/config/` MD5s preserved across update; `dmesg` confirmed patch
@@ -543,7 +543,7 @@ The items are AU-xx of `docs/linux-port/a-faire-implementeur.md` on `DEV` ("Audi
   4. `cfg-persist` does not save at every boot: `cat /tmp/cfg-persist.status` and `/tmp/cfg-persist.sig` times, or the
      `[cfg-persist]` lines of the boot log, show no save after the reboot when nothing was changed.
 - **Pass:** 1 to 3 as described; 4 shows no new save; no service lost its credentials. Results go under this entry.
-- **2026-11-29 (`.24` and `.11`, `3.2.1` flash, `PRIVDROP=1`):** `mqtt.conf`, `wpa_supplicant.conf`, `telegram.conf`, and `notify.conf` are `-rw-------` (`0600`); `user.pwd` and `rtspserver.conf` are `-rw-r----- root:tc100svc` (`0640`, group `1001`) as required by `PRIVDROP=1`; `B1-ONVIF pwd-file` passed in `recette.sh` on both cameras.
+- **2026-11-29 (IPCAM1 and IPCAM2, `3.2.1` flash, `PRIVDROP=1`):** `mqtt.conf`, `wpa_supplicant.conf`, `telegram.conf`, and `notify.conf` are `-rw-------` (`0600`); `user.pwd` and `rtspserver.conf` are `-rw-r----- root:tc100svc` (`0640`, group `1001`) as required by `PRIVDROP=1`; `B1-ONVIF pwd-file` passed in `recette.sh` on both cameras.
 - **2026-11-26 / 27, rc7 on both cameras (tester readings at the end of this file):** step 1 passed (the six files
   `-rw-------` on IPCAM2; `.dist` and `.bak-*` copies stay 644); step 2: web login, MQTT and Frigate (RTSP) work on both
   (owner), ONVIF not read yet. Left: ONVIF `GetProfiles` with the password, step 3 (settings import, then `ls -l`),
@@ -1157,7 +1157,7 @@ The findings and the reasons are in [audit-2026-11-16.md](archive/audit-2026-11-
 - **Tests off the camera:** `tests/test_pcm.py` (host build with the devices as files; WAV, formats, amixer output, SIGTERM,
   SIGPIPE, switch and fallback, every caller line of the scripts), `test_harden.py`, `test_musl_programs_qemu.py` (ARM
   build under qemu).
-- **2026-12-05 (IPCAM2 / `.11`, `DEV` `3.3.0-dev1` flash `47350469275`): PASS (mixer & `plughw:0,0` playback).**
+- **2026-12-05 (IPCAM2 / IPCAM2, `DEV` `3.3.0-dev1` flash `47350469275`): PASS (mixer & `plughw:0,0` playback).**
   `tc100-pcm` is installed as `/mnt/ext/bin/{aplay,arecord,amixer}` (`66,680` B each, with real ALSA backups in
   `/mnt/ext/bin/alsa/`): `/mnt/ext/bin/amixer contents`, `/mnt/ext/bin/amixer -c 0 cget numid=1`, and
   `/mnt/ext/bin/aplay -q -D plughw:0,0 -t raw -f S16_LE -r 8000 -c 1 /tmp/sil.pcm` (3,200 B silent mono PCM) all
@@ -1209,18 +1209,18 @@ The findings and the reasons are in [audit-2026-11-16.md](archive/audit-2026-11-
   5. SD trial with this card on a camera still on its stock firmware: the sensor tuning is found (`isp-from-stock`).
 - **Pass:** picture after every restart with the same `isp.conf` md5, no step writes anything outside the four
   partitions it names, the downgrade refused. Then the next release raises `STACK_MAX` to 3747840.
-- **2026-12-05 (IPCAM1 / `.24`, `DEV` `3.3.0-dev1` SD trial `47350469275`, read-only F6 DT + `vendor-mount` check, zero flash writes):**
+- **2026-12-05 (IPCAM1 / IPCAM1, `DEV` `3.3.0-dev1` SD trial `47350469275`, read-only F6 DT + `vendor-mount` check, zero flash writes):**
   `/proc/mtd` confirmed the new F6 table (`mtd5: 00393000 "stack"`, `mtd6: 00020000 "vendor"`, all other partitions
-  unchanged); `/dev/loop0` mounted `.24`'s legacy vendor squashfs read-only on `/vendor` (`isp.conf` `69,548` B, md5
+  unchanged); `/dev/loop0` mounted IPCAM1's legacy vendor squashfs read-only on `/vendor` (`isp.conf` `69,548` B, md5
   `926b0a2ab209074a9c8f1c6f44c74946`); video `HEALTHY` (`cap 122 / enc 122`, 2 clients, `0` drops).
-- **2026-12-05 (IPCAM2 / `.11`, `DEV` `3.3.0-dev1` flash `47350469275`, owner agreement, SSH full backup first): PASS (steps 1–2).**
+- **2026-12-05 (IPCAM2 / IPCAM2, `DEV` `3.3.0-dev1` flash `47350469275`, owner agreement, SSH full backup first): PASS (steps 1–2).**
   Updated from `3.2.3-rc2` (`0x2b3000` `stack`) via `update66.sh` (`UPDATE66_NOBACKUP=1`, no SD card) -> rebooted cleanly
   in `51.67 s` (`mode=flash`, `MemAvailable: 16,364 kB`): `/proc/mtd` shows `mtd5: 00393000 "stack"` and
   `mtd6: 00020000 "vendor"`, `/dev/loop0` mounted legacy vendor squashfs read-only on `/vendor` with unchanged md5
   `926b0a2ab209074a9c8f1c6f44c74946`, `ampdu_tx=N`, `pause_wait=N`, `i2c_reset=Y`, `isp_pause_count=0`, `tc100-fetch`
   HTTPS `200` (`clean_no_fallback`), `tc100_rtsp` `HEALTHY` (2 clients, `cap 119 / enc 119`, `0` drops), HTTPS `302`,
   `UPDATE_REQUIRE_SIG=1` preserved. Re-updated to `afd0277c` (`47527365751`), `up 46 min`, `16,932 kB` free, `HEALTHY`.
-- **2026-12-05 (IPCAM1 / `.24`, `DEV` `3.3.0-dev1` flash `47527365751`, owner agreement, SSH full backup + `install66.sh`): PASS (full native F6 flash install).**
+- **2026-12-05 (IPCAM1 / IPCAM1, `DEV` `3.3.0-dev1` flash `47527365751`, owner agreement, SSH full backup + `install66.sh`): PASS (full native F6 flash install).**
   Built fresh `< 128 KiB` `vendor.sqfs`, wrote & double-verified `vendor`, `stack`, `kernel`, `initrd`, preserved flash
   `cfga`/`cfgb` settings (`IPCAMERA1`, original SSH host key, `HTTPS=1`, `UPDATE_REQUIRE_SIG=1`), renamed `c66.img` ->
   `c66.img.installed` and booted from SPI flash (`flashroot=1`) in `50.42 s` (`MemAvailable: 16,760 kB`): `/proc/mtd`
@@ -1317,7 +1317,7 @@ The findings and the reasons are in [audit-2026-11-16.md](archive/audit-2026-11-
   headers on every slot refuse the second address, then 408 after ~10 s; 411; forwarded spellings stripped).
 - **Not changed:** a slow request *body* (Content-Length announced, sent slowly) is still bounded only by the 30 s
   inactivity limit and the per-address share (done in `HTTPSD-1204`).
-- **2026-12-05 (IPCAM2 / `.11`, `main` `b1513fcb` flash): PASS (steps 2 partial-hdr, 4 audit IP).** 1-byte partial
+- **2026-12-05 (IPCAM2 / IPCAM2, `main` `b1513fcb` flash): PASS (steps 2 partial-hdr, 4 audit IP).** 1-byte partial
   header (`"G"`) over TLS returned `HTTP/1.1 408 Request Timeout` in `10.32 s`; `/tmp/log/audit.log` logged real LAN IP
   `<client address>` (not `127.0.0.1`) for HTTPS POSTs (`action.cgi`, `configeditor.cgi`). (Steps 3 `411` chunked & 5
   `WEB_LOCKOUT=1` remain open.)
@@ -1391,7 +1391,7 @@ The findings and the reasons are in [audit-2026-11-16.md](archive/audit-2026-11-
 - **Pass:** 1: RSS/PSS after the update lower than before at the same load, and lower again after the browsers are
   closed (the freed slots' buffers given back); 2 and 3 as described, 4 unchanged; `/tmp/logs/https-server.log`
   without new errors, CPU of `tc100-httpsd` as before. Host tests: `src/httpsd/httpsd_test.c`
-- **2026-12-05 (IPCAM2 / `.11`, `main` `b1513fcb` flash, memory & CPU check):** `tc100-httpsd` measured `Rss: 1564 kB`,
+- **2026-12-05 (IPCAM2 / IPCAM2, `main` `b1513fcb` flash, memory & CPU check):** `tc100-httpsd` measured `Rss: 1564 kB`,
   `Pss: 988 kB`, `0.0 %` idle CPU in `cpu-profile.sh 30`; safe `recette.sh` (`21 PASS / 0 FAIL / 55 SKIP`, `716 s`,
   `GLOBAL config-unchanged PASS`) clean. (Steps 2–3 slow body `408` & multi-browser idle drop remain open.)
   (`test_body_deadline_and_buffers`), `tests/test_httpsd.py` (`test_1204_resident_buffers_and_body_deadline`),
@@ -1412,14 +1412,14 @@ The findings and the reasons are in [audit-2026-11-16.md](archive/audit-2026-11-
 - **Test:** (1) after the install, `cat /tmp/tc100_rtsp.counters` shows `starts=1 pic_fail=0 ...` and the last
   `STAT` line of `/tmp/logs/tc100_rtsp.log` ends with the same numbers. (2) `kill -TERM $(pidof tc100_rtsp)`: the
   watchdog starts it again; the file then shows `starts=2` and the other totals unchanged (`exit3` stays 0: a TERM is a
-  clean stop, not a status-3 exit). (3) Run 24 h or more on both cameras (.11 and .24), then read the last row of
+  clean stop, not a status-3 exit). (3) Run 24 h or more on both cameras (IPCAM2 and IPCAM1), then read the last row of
   `/mnt/sd/logs/memory-hourly.csv` (and `uptime`): that is the window. Use the numbers as the evidence for the
   AUDIT-1116-VENCIRQ, AWB-NIGHT and DN-FLAP verdicts over a day.
 - **Pass:** the file and the STAT tail are present and agree; the TERM test gives `starts` +1 with the totals kept; the
   hourly rows carry the seven columns and grow without gaps over the run; `/tmp/tc100_rtsp.counters` is rewritten only
   when something changed (its mtime does not move every 5 s on a quiet camera); no change in frame rate, bit rate or CPU.
 - **Results:** (testers write here)
-  - **2026-11-29 (`.24` `11h25` + `.11` `8h09` overnight on `3.2.1` flash, plus safe `recette.sh`):** `STAT` tail and `/tmp/tc100_rtsp.counters` agree on both (`pic_fail=0`, `enc_reopen=0`, `cap_stall=0`, `dq_err=0`, `sub_off=0`, `exit3=0`), `memory-hourly.csv` populated with all 7 failure columns (`0` errors). (24 h window still open.)
+  - **2026-11-29 (IPCAM1 `11h25` + IPCAM2 `8h09` overnight on `3.2.1` flash, plus safe `recette.sh`):** `STAT` tail and `/tmp/tc100_rtsp.counters` agree on both (`pic_fail=0`, `enc_reopen=0`, `cap_stall=0`, `dq_err=0`, `sub_off=0`, `exit3=0`), `memory-hourly.csv` populated with all 7 failure columns (`0` errors). (24 h window still open.)
   - **2026-11-30 (24 h window reached):** IPCAM1 up 33 h 49 min, `tc100_rtsp` 21 h 49 min without a restart; IPCAM2 up 30 h 33 min, 21 h 52 min; `starts=3` (the bench of 29/11) and every failure total `0` on both; counters file not rewritten since 29/11 11:01 / 10:59 UTC (quiet camera). Bench: `counters-stat`, `counters-term` 10/10, `MEMWATCH files` (seven columns, 34 and 31 rows) PASS on both. [recette-2026-11-30.md](archive/recette-2026-11-30.md).
 
 ### HARDEN Stack protector and full RELRO in the free programs (`[harden]`) — `to test` (one camera, 24 h, then both)
@@ -1465,7 +1465,7 @@ The findings and the reasons are in [audit-2026-11-16.md](archive/audit-2026-11-
 - **If it fails:** a canary hit is a real memory bug that the old build hid: keep the log line and the program name,
   go back to the `36042d9` build (or a `harden` = off build), and report the steps that led to it.
 - **Results:** (testers write here)
-  - **2026-11-29 (`.24` `11h25` + `.11` `8h09` overnight on `3.2.1` flash, safe `recette.sh`):** `HARDEN smash-illegal PASS` on both cameras (`stack smashing` / `illegal instruction`: `0`), `health.cgi` shows `0` service restarts on both, `tc100_rtsp` PSS `717–803 kB` / `tc100-httpsd` PSS `1201–1218 kB`.
+  - **2026-11-29 (IPCAM1 `11h25` + IPCAM2 `8h09` overnight on `3.2.1` flash, safe `recette.sh`):** `HARDEN smash-illegal PASS` on both cameras (`stack smashing` / `illegal instruction`: `0`), `health.cgi` shows `0` service restarts on both, `tc100_rtsp` PSS `717–803 kB` / `tc100-httpsd` PSS `1201–1218 kB`.
 - **2026-11-30 (24 h window reached on both, same uptimes as FAILCOUNT):** `stack smashing` / `illegal instruction`: 0 on both; no unasked restart (the one `tc100-mqttd` restart on IPCAM2, 29/11 11:42 UTC, was the MQTT admin-command check of that day); `top`: `tc100_rtsp` 14-21 %, the other services 0 %. Steps 5-10 (web UI, ONVIF client, Home Assistant, flip) were not exercised by hand. [recette-2026-11-30.md](archive/recette-2026-11-30.md).
 
 ### AWB-05-SAVED Instant manual white balance from saved gains (`[awb]`) — `to test`
@@ -1483,8 +1483,8 @@ The findings and the reasons are in [audit-2026-11-16.md](archive/audit-2026-11-
   white balance back (`AK_ISP_SET_WB_TYPE` auto, neutral extra gains, as after a start at night); the day gains
   (`rex`, `bex`, MWB base) are kept in memory and applied again at dawn (manual mode at once; without a manual base
   the usual 10 s warm-up). `awb.state` is never saved at night. A state saved at night, or with `rex` / `bex` above
-  900, is never loaded (3.0.1 / 3.0.2-rc1 left such a state on the .24: `bex` 1228). The bound 900 (x3.5): day
-  gains of a steady scene sit near 256-600 (the .11: 141 by day, 941 at night), the .24 polluted value was 1228, so 900
+  900, is never loaded (3.0.1 / 3.0.2-rc1 left such a state on IPCAM1: `bex` 1228). The bound 900 (x3.5): day
+  gains of a steady scene sit near 256-600 (IPCAM2: 141 by day, 941 at night), IPCAM1 polluted value was 1228, so 900
   keeps real dusk lamp-light states and drops polluted ones.
 - **Log lines (video log):** `AWB-05 paused (night), ISP auto (day gains kept: rex .. bex ..)`; at dawn
   `AWB-05 resumed from saved day gains r .. g .. b .. (rex .. bex ..)`; at start `white balance: saved state ignored
@@ -1503,13 +1503,13 @@ The findings and the reasons are in [audit-2026-11-16.md](archive/audit-2026-11-
   of a snapshot; (3) a video restart at night (`AWB-05 paused` at start, 650-ish kbit/s), then a day start after
   a night (manual mode from the saved day gains or the 10 s warm-up, correct colours); (4) with a polluted state
   left from 3.0.1 (`rex 375 bex 1228`), restart: the `saved state ignored` line.
-- **Pass:** night bit rate about 650-950 kbit/s instead of about 1600 on the .24 after an evening switch without a
+- **Pass:** night bit rate about 650-950 kbit/s instead of about 1600 on IPCAM1 after an evening switch without a
   restart; no blue gain near the cap (1536) at night; correct day colours next morning; `awb.state` has no night
   content.
 - **What is left (2026-12-07):** (1) and (2) passed on both cameras (night of 2026-11-30 -> 12-01, 3.2.1 from the flash). Still to test: (3) a video restart at night and a day start after a night, (4) a polluted 3.0.1 state.
 - History: [test-queue-archive.md](archive/test-queue-archive.md), "AWB-NIGHT — readings moved from test-queue.md (2026-12-07)".
 
-### DN-FLAP Day held back after a quick day -> night round trip, vendor source (`[dn-flap]`) — `to test` (the .11 over 2+ evenings, the .24 at dawn and dusk)
+### DN-FLAP Day held back after a quick day -> night round trip, vendor source (`[dn-flap]`) — `to test` (IPCAM2 over 2+ evenings, IPCAM1 at dawn and dusk)
 
 - **What:** `src/supervisord/supervisord.c` (`dn_flap_*`, `dn_switch`, `dn_step_vendor`) and, as the shell fallback,
   `scripts/auto-night-daemon.sh` (same names; the C daemon is the live path of 3.0, the shell loop runs when
@@ -1519,7 +1519,7 @@ The findings and the reasons are in [audit-2026-11-16.md](archive/audit-2026-11-
   `DN_FLAP_MAX_MIN`). It builds on `MIN_SWITCH` (the day switch waits for the larger of the two). The switch to night is
   never held back. The hold is cleared by a real day: `lum` below `DN_DAY_RESET_LUM` (600) for `DN_DAY_RESET_MIN` (5)
   minutes in a row. State in memory only; a reboot or a daemon restart starts again without hold.
-- **Why these values (field data of 2026-11-16 / 18, the .11):** the night readings sat at `lum` 1670-1880 (IR) against
+- **Why these values (field data of 2026-11-16 / 18, IPCAM2):** the night readings sat at `lum` 1670-1880 (IR) against
   `VENDOR_DAY_LUM` 1536, the day readings at 3000-6800 at maximum gain, each phase 3-9 min. 15 min is longer than every
   observed day phase, so each flap is seen as a round trip, and the 120 min cap lets a lamp-lit evening settle in one
   or two switches. 600 is under a third of the 1536 threshold and far from the 1670+ the IR lifts the night picture
@@ -1533,13 +1533,13 @@ The findings and the reasons are in [audit-2026-11-16.md](archive/audit-2026-11-
   `... day hold reset: lum below 600 for 5 min (real day)` when a real day clears it. While it holds, the console shows
   `day wanted (...) S s after the last switch: waiting N s`. Also changed on the way: the 15 s "switching back" lock of
   the vendor source starts only after a real switch (a switch that was only made to wait no longer starts it).
-- **Test:** the .11 in its dim room, 2+ evenings, 3.0.x with this build and `DAYNIGHT_SOURCE=vendor`. In the morning:
+- **Test:** IPCAM2 in its dim room, 2+ evenings, 3.0.x with this build and `DAYNIGHT_SOURCE=vendor`. In the morning:
   `grep -c 'Switching to DAY' ` and the `nightmode.log` (`/tmp/log/nightmode.log`) lines between 22:00 and 02:00 give the
   number of IR-cut switches (2 per round trip); read the `held back` lines in `daynight.log`. Then the same with
-  `DN_FLAP_BACKOFF=0` for one evening if the room allows, to compare. On the .24: one normal sunrise and one sunset,
+  `DN_FLAP_BACKOFF=0` for one evening if the room allows, to compare. On IPCAM1: one normal sunrise and one sunset,
   times of the two switches against the days before.
-- **Pass criteria:** the .11: at most 2-3 switches to day per evening between 22 h and 2 h (was 9 and 4 on the two
-  evenings of 16 and 18/11), the `held back` lines show 15, 30, 60 ... min. The .24: sunrise and sunset switch at the
+- **Pass criteria:** IPCAM2: at most 2-3 switches to day per evening between 22 h and 2 h (was 9 and 4 on the two
+  evenings of 16 and 18/11), the `held back` lines show 15, 30, 60 ... min. IPCAM1: sunrise and sunset switch at the
   same time as before, within a few minutes (a normal sunrise: `lum` falls under 600 and the day switch follows
   5 min later at the latest). No missed switch to night: the switch to night comes within about a minute of the
   picture getting dark (`MIN_SWITCH` aside), also while a hold is running.
@@ -1560,7 +1560,7 @@ The findings and the reasons are in [audit-2026-11-16.md](archive/audit-2026-11-
   with the backoff off, 3 with it; holds 15 / 30 / 60 / 120 / 120; sunrise; sunset; switch off equals 3.0.1 on a scene
   that bounces inside `MIN_SWITCH`; leading zeros; cap; shell and C compared step by step),
   `tests/test_daynight_catalog.py` (the five keys everywhere).
-- **What is left (2026-12-07):** the entry stays `to test` (the .11 over 2+ evenings, the .24 at dawn and dusk); the readings of 29/11 to 01/12 (no flapping on either camera on 29-30/11; one round trip held back on IPCAM2 on 01/12) are in the archive. Test and pass criteria are unchanged.
+- **What is left (2026-12-07):** the entry stays `to test` (IPCAM2 over 2+ evenings, IPCAM1 at dawn and dusk); the readings of 29/11 to 01/12 (no flapping on either camera on 29-30/11; one round trip held back on IPCAM2 on 01/12) are in the archive. Test and pass criteria are unchanged.
 - History: [test-queue-archive.md](archive/test-queue-archive.md), "DN-FLAP — readings moved from test-queue.md (2026-12-07)".
 
 ### POLISH-01 Post-3.0.1 safe polish: cfg-persist single md5sum, AWB restart ignore, fe_hw_init guard, native fullconfig/isp_tune (`[polish]`) — `to test`
@@ -1653,7 +1653,7 @@ The findings and the reasons are in [audit-2026-11-16.md](archive/audit-2026-11-
   35 % changed CTBs) and sets static CTBs to forced skip (`0x80`, default) or relative `+N` QP (`RTSP_QP_SKIP_DELTA=1..15`).
 - **Switch / revert:** unset or `RTSP_QP_SKIP=0` in `/mnt/config/rtsp.env`, then `controlscripts/rtsp-h26x restart`
   (leaves `word 0x09` at `0xfc048000` as before).
-- **Test (`.11`, 24 h / night soak after next `tc100_rtsp` build):**
+- **Test (IPCAM2, 24 h / night soak after next `tc100_rtsp` build):**
   1. Confirm default `RTSP_QP_SKIP=0` leaves behavior and night bitrate unchanged.
   2. Set `RTSP_QP_SKIP=1` in `/mnt/config/rtsp.env` and restart `tc100_rtsp`; check `/tmp/logs/tc100_rtsp.log` for
      `qp_skip: enabled`, confirm `0` failed/dropped frames, crisp static night scene, and moving objects/OSD clock clean
@@ -1665,7 +1665,7 @@ The findings and the reasons are in [audit-2026-11-16.md](archive/audit-2026-11-
 ### VBR-QP-01 Configurable VBR quality QP (`RTSP_VBR_QP`, default 33) — `to test`
 - **What:** `src/h265enc/rc.h`, `freeenc.h`, and `src/tc100rtsp/tc100_rtsp.c` add `rc_set_vbr_qp()` / `RTSP_VBR_QP` (default `33` when VBR is enabled). Previously VBR used `qmin + 2 = 27`, keeping indoor scenes pinned near the 1600 kbit/s ceiling (acting like CBR).
 - **Switch / revert:** `RTSP_VBR_QP=0` in `/mnt/config/rtsp.env` followed by `controlscripts/rtsp-h26x restart` restores the previous `qmin + 2` (`27`) behaviour.
-- **Test (`.24` with `vbr=1`, daytime indoor & covered lens):**
+- **Test (IPCAM1 with `vbr=1`, daytime indoor & covered lens):**
   1. Compare `RTSP_VBR_QP=30`, `33` (default), and `36` using `/tmp/logs/tc100_rtsp.log` (`STAT` kbit/s) and a snapshot/VLC check.
   2. Verify bitrate drops noticeably on a calm / covered-lens scene while staying crisp on motion under the configured ceiling.
 - **Pass criteria:** Calm scene bitrate drops below ceiling (~20-40%+ reduction) with acceptable visual quality at `33`.
@@ -1714,7 +1714,7 @@ The findings and the reasons are in [audit-2026-11-16.md](archive/audit-2026-11-
   in-subnet sender at >= 20 matching queries/s takes each second's answers until it stops. Candidates for a later
   small change.
 
-### RTSP-AUTH-01 tc100_rtsp: slot DoS, Digest replay, failed-login lockout, UDP talk source port, Content-Length (`[rtsp-auth]`) — `partly passed 2026-11-14 (rc43, .24): 50-connection slot flood, Frigate stream kept; Digest / lockout / talk with the owner`
+### RTSP-AUTH-01 tc100_rtsp: slot DoS, Digest replay, failed-login lockout, UDP talk source port, Content-Length (`[rtsp-auth]`) — `partly passed 2026-11-14 (rc43, IPCAM1): 50-connection slot flood, Frigate stream kept; Digest / lockout / talk with the owner`
 
 - **Review (2026-11-13, read-only, `src/tc100rtsp/tc100_rtsp.c`):** no buffer overflow, no injection and no authentication
   bypass found (request line, header scanner, base64 and Digest field copies are all bounded; the password check cannot be
@@ -1767,9 +1767,9 @@ The findings and the reasons are in [audit-2026-11-16.md](archive/audit-2026-11-
 - **Fix (rc42, `[whep]`):** two POSTs at once no longer start two daemons: `controlscripts/whep start` takes a lock (`/tmp/whep-start.lock`, `mkdir`, about 10 s wait, a lock of a dead owner is removed) and re-checks the status once it has it; the pid file is written only after the daemon is up (a daemon that cannot bind never overwrites the pid of the live one); `whep.cgi` and `status` trust a pid only if the process is really `tc100-whep` (`/proc/<pid>/comm`, `cmdline`), otherwise the stale file is removed (a pid reused after the 300 s idle exit no longer gives 503/502). `TC100_NET_ALLOW` is still passed. Extra check: open the live view in two browser tabs at the same moment after an idle exit, then `ps` must show one `tc100-whep` and `/var/run/whep.pid` must name it.
 - **Test:** After boot, verify `ps` has no `tc100-whep` (1–4 MB RAM saved), open the web UI live view, verify `tc100-whep` starts on the WebRTC `POST` and streams video cleanly.
 
-### ENC-01 Free encoder: VBR and smart mode drive the free encoder (`[fe-smart]`) — `on, being watched; 2026-11-14: VBR active on both (log '1600 kbit/s ceiling (VBR)', .11 smart=1), mean ~1580 kbit/s on the indoor day scene; still-scene saving needs a covered lens (owner)`
+### ENC-01 Free encoder: VBR and smart mode drive the free encoder (`[fe-smart]`) — `on, being watched; 2026-11-14: VBR active on both (log '1600 kbit/s ceiling (VBR)', IPCAM2 smart=1), mean ~1580 kbit/s on the indoor day scene; still-scene saving needs a covered lens (owner)`
 
-- **Observation (2026-11-12 22:35, `.11` rc40, night):** 58,578 H.265 frames encoded across sessions with `0 failed`;
+- **Observation (2026-11-12 22:35, IPCAM2 rc40, night):** 58,578 H.265 frames encoded across sessions with `0 failed`;
   `ABR` stepped down `1600 -> 1120 kbit/s` on 3 skipped frames and back up to `1600 kbit/s`. At night without 3D-NR
   (including 20 s with the lens covered), `STAT` stays at `970–1014 KB / 5 s` (~1550–1623 kbit/s ceiling) because
   high-gain sensor noise saturates the `QP 27/29` (`qmin=25 + 2/4`) quality target. Still-scene bit-rate drop
@@ -1841,7 +1841,7 @@ The findings and the reasons are in [audit-2026-11-16.md](archive/audit-2026-11-
   failed`, no oops over the 30 min. If a client misbehaves with long GOPs, set `RTSP_FE_SMART_GOP=100` in `rtsp.env`
   and report which client.
 
-### AEC-01 Echo cancellation of the two-way audio, behind a switch (`[audio-aec]`) — `switched on, not measured` (2026-11-12, .11 rc40; step 1 measurements and a talk session still to do)
+### AEC-01 Echo cancellation of the two-way audio, behind a switch (`[audio-aec]`) — `switched on, not measured` (2026-11-12, IPCAM2 rc40; step 1 measurements and a talk session still to do)
 
 - **What (plan 3 of `plans-2026-11-12.md`):** with `RTSP_AUDIO_AEC=1`, a talk session (go2rtc, Home Assistant, Frigate: the
   RTSP backchannel) is played by `tc100_rtsp` itself on the playback device (`apb.c`, stereo S16_LE 8 kHz, non-blocking),
@@ -1921,7 +1921,7 @@ The findings and the reasons are in [audit-2026-11-16.md](archive/audit-2026-11-
   link (phone app over Wi-Fi) lists both profiles completely.
 - **Pass:** (a); (b)/(c) if run.
 
-### WHEP-02 WebRTC gateway: LAN filter on its UDP port, consent from authenticated checks only (`[whep-udp]`) — `to test` (next RC, owner, with the WHEP entry of 2026-11-05; `.11` rc40 startup log confirmed `udp 8189: datagrams from the allowed networks only (NET_LAN_ONLY)`)
+### WHEP-02 WebRTC gateway: LAN filter on its UDP port, consent from authenticated checks only (`[whep-udp]`) — `to test` (next RC, owner, with the WHEP entry of 2026-11-05; IPCAM2 rc40 startup log confirmed `udp 8189: datagrams from the allowed networks only (NET_LAN_ONLY)`)
 
 - **What (read-only Fable review of the UDP side of `tc100-whep`, 2026-11-12: no out-of-bounds access, nothing
   reachable without a session):**
@@ -2040,7 +2040,7 @@ These are the current owner-confirmed work items. The detailed switch-by-switch 
 - **Pass:** no action before an explicit profile selection; saved profiles survive an SD test reboot; applying one
   changes only its four selected actions; manual edits switch the reported mode to Custom and remain in effect; the
   Home Assistant entity and local controls agree; no service or RTSP regression.
-- **2026-11-29 (IPCAM2 / `.11`, `3.2.1` flash over HTTPS `action.cgi` + `upload_audio.cgi`):**
+- **2026-11-29 (IPCAM2 / IPCAM2, `3.2.1` flash over HTTPS `action.cgi` + `upload_audio.cgi`):**
   - `PRES-01`: verified `presence_info` starts at `"custom"` (`configured=0`); `presence_apply` on unconfigured
     `present` rejected with `profile_not_configured`; `presence_profiles_save` on `night` saved `configured=1` while
     live `mode` stayed `"custom"`; `presence_apply` switched cleanly to `"night"` and back to `"custom"`; all configs

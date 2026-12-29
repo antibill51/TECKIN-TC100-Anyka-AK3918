@@ -7,7 +7,7 @@ parent); a process living less than ~0.2 s is mostly missed, so the bursts show 
 
 ## Whole system (average over 2 h)
 
-| | .11 | .24 |
+| | IPCAM2 | IPCAM1 |
 |---|---|---|
 | CPU busy (100 - idle) | 22.1 % | 24.8 % |
 | user / system / softirq | 7.5 / 12.3 / 2.4 % | 8.4 / 13.8 / 2.5 % |
@@ -23,7 +23,7 @@ threads: CPU spent by a process that dies before the next sample is never seen p
 
 ## Long-lived processes, CPU over the 2 h (share of one CPU)
 
-| process | .11 | .24 | PSS kB (.11 / .24) |
+| process | IPCAM2 | IPCAM1 | PSS kB (IPCAM2 / IPCAM1) |
 |---|---|---|---|
 | sh:housekeeper.sh (the scheduler loop itself) | 0.44 % | 0.49 % | 709 / 727 |
 | tc100-supervisor (C, day/night, 5 s tick) | 0.11 % | 0.19 % | 111 / 130 |
@@ -38,7 +38,7 @@ command substitutions).
 
 ## Who forks (both bursts on each camera, count of new processes seen, parent in brackets)
 
-| new process (parent) | .11 #1 | .11 #2 | .24 #1 | .24 #2 |
+| new process (parent) | IPCAM2 #1 | IPCAM2 #2 | IPCAM1 #1 | IPCAM1 #2 |
 |---|---|---|---|---|
 | sh:wifi-quality.sh + its ping, awk, wc, timeout (timeout shows init as parent) | 17 | 12 | 19 | 13 |
 | mqtt-bridge.sh subshells (mqtt-bridge.sh), + motion-detection, telnet-server, md5sum | 0 | 19 | 15 | 0 |
@@ -60,7 +60,7 @@ collection (service_script_running_int on each control script) on its health cyc
 
 ## Memory, for the record (no leak)
 
-| kB | .11 first -> last (min-max) | .24 first -> last (min-max) |
+| kB | IPCAM2 first -> last (min-max) | IPCAM1 first -> last (min-max) |
 |---|---|---|
 | MemTotal | 59976 | 59976 |
 | MemAvailable | 22960 -> 22772 (22624-23628) | 21280 -> 22248 (21280-22752) |

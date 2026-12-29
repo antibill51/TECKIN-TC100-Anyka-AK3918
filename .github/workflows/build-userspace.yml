@@ -9,11 +9,6 @@ on:
       - '.github/workflows/build-userspace.yml'
   workflow_dispatch:
     inputs:
-      use_self_hosted:
-        description: 'Run on private Proxmox LXC runner (label: tc100-lxc) instead of ubuntu-latest'
-        required: false
-        type: boolean
-        default: false
       harden:
         description: 'Enable stack protector and full RELRO'
         required: false
@@ -30,7 +25,8 @@ concurrency:
 jobs:
   build-userspace:
     name: Build ARM userspace daemons (~2 min)
-    runs-on: ${{ github.event_name == 'workflow_dispatch' && inputs.use_self_hosted && fromJSON('["self-hosted","linux","x64","tc100-lxc"]') || 'ubuntu-latest' }}
+    # another runner: repository variable BUILD_RUNNER, a JSON label or list of labels (never named here)
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && vars.BUILD_RUNNER && fromJSON(vars.BUILD_RUNNER) || 'ubuntu-latest' }}
     timeout-minutes: 20
     env:
       HARDEN: ${{ github.event_name == 'workflow_dispatch' && inputs.harden == false && '0' || '1' }}
@@ -40,7 +36,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install ARM toolchain (ubuntu-latest only)
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.use_self_hosted) }}
+        if: ${{ !(github.event_name == 'workflow_dispatch' && vars.BUILD_RUNNER) }}
         run: sudo apt-get update -qq -o Acquire::Retries=3 && sudo apt-get install -y -qq -o Acquire::Retries=3 gcc-arm-linux-gnueabi make gcc libc6-dev
 
       - name: Cache musl sysroot

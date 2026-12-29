@@ -9,7 +9,6 @@
 | `DEV` | aligné sur `v3.6.1` (cycle F7 A/B complet, migration sans SD, builds dual F6/F7, showcase README & étude de cas) |
 | IPCAM1 | `3.6.1-rc1` en flash native **F7 A/B** (slot `b`, `b 0 1`, `cfga`/`cfgb` **64 Ko**, soak 22 h, `MemAvailable 12 612 kB`) |
 | IPCAM2 | `3.6.1-rc1` en flash native **F7 A/B** (slot `a`, migré **sans carte SD**, soak 21 h 16, `MemAvailable 13 652 kB`) |
-| CI locale | LXC `111` (`tc100-ci`) sur Proxmox, runner privé `tc100-lxc-111` en ligne (`build-userspace.yml` `2m10s`) |
 
 ## Suite possible (maintenance `3.6.x`)
 
@@ -20,9 +19,9 @@ Ce qui attend une caméra ou le propriétaire : [test-queue.md](test-queue.md).
 
 ## Règles du propriétaire
 
-- **Essais silencieux :** `BOOT_SOUND=0`, pas de sirène, le moins de redémarrages possible (son chien).
+- **Essais silencieux :** `BOOT_SOUND=0`, pas de sirène, le moins de redémarrages possible.
 - Chaque rc : carte SD, résultats notés, corrections, flash, résultats notés, jusqu'à une version stable.
-- IPCAM2 : flash direct, après IPCAM1, avec son accord et une copie complète de sa flash sur son Mac (pas de carte pour la sauvegarde).
+- IPCAM2 : flash direct, après IPCAM1, avec son accord et une copie complète de sa flash sur son ordinateur (pas de carte pour la sauvegarde).
 - Pas de pré-version publique. Il pousse les tags et signe (`sh scripts/sign-release.sh vX.Y.Z`).
 - Aucune adresse, aucun nom de réseau, aucun mot de passe réel dans le dépôt.
 

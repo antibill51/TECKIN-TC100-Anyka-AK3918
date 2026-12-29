@@ -97,7 +97,7 @@ change with its own switch and test-queue entry, never a default before 24 h on 
   bench counts that as a failed picture and stops. Stay at or above 25 for `min` / `max` until E1 is understood.
 - While the bench runs the camera is blind (no stream, no recording); the output is in RAM (`/tmp`), remove it.
 
-## Results (2026-11-29, both cameras: IPCAM2/.11 and IPCAM1/.24)
+## Results (2026-11-29, both cameras: IPCAM2 and IPCAM1)
 
 - **E0–E5 (28/28 runs `exit 0`):** `QP_CTRL` (bytes `0..19`) is active (`min=45`, `max=28`, `dq=0` -> exact block QPs),
   with no hard-coded `[25, 48]` picture QP clamp; T2 status words decoded: **`s4d` (`0x4d`) = sum of 32,400 8x8 block QPs**,

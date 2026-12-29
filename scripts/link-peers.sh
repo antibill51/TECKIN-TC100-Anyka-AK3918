@@ -22,7 +22,7 @@ _lp_add()
 lp_alive()
 {
     _lp_gw=$1; _lp_l=; LP_WHO=
-    _lp_add "$2"
+    for _lpv in $2; do _lp_add "$_lpv"; done
     if [ -r "${LP_TCP:-/proc/net/tcp}" ]; then
         while read -r _ _lpa _lpr _lps _; do
             [ "$_lps" = 01 ] || continue		# ESTABLISHED

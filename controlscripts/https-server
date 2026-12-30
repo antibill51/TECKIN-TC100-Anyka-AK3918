@@ -37,7 +37,7 @@ _detect_lan_ip()
     done
   fi
   if [ -z "$_ip" ] && command -v ifconfig >/dev/null 2>&1; then
-    _ip="$(ifconfig 2>/dev/null | sed -n 's/.*inet addr:\([0-9.]*\).*/\1/p' | grep -v '^127\.' | head -n 1)"
+    _ip="$(ifconfig 2>/dev/null | awk '/^[a-z]/ { t = /^(wg|tun)/ } !t' | sed -n 's/.*inet addr:\([0-9.]*\).*/\1/p' | grep -v '^127\.' | head -n 1)"
   fi
   printf '%s\n' "$_ip"
 }

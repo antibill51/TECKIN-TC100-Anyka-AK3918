@@ -22,6 +22,7 @@ The work planned for 3.5.1: [archive/plan-3.5.1.md](archive/plan-3.5.1.md). Curr
 
 | Entry | What is left |
 |---|---|
+| `LAN-IP` | IPCAM1, with WireGuard on |
 | `ONE-RESTART` | a real outage of 45 min |
 | `EVENTS` | number of saves over a quiet night (IPCAM1 slot 669, IPCAM2 slot 506 on 24/12 at 21:20) |
 | `HEALTH` | the page on a phone and the three Home Assistant sensors, by the owner |
@@ -85,6 +86,14 @@ Rules that apply to every entry:
   and C library pages shared by every shell once per process (the C MQTT bridge looked 5 MB lighter in RSS, 0.9 MB in PSS).
 
 ## Entries
+
+### LAN-IP The LAN address with WireGuard on (`[lan-ip]`, branch `DEV`, after 3.6.1) — `to test`
+
+- **What:** five readers of the camera's address (`mqtt-bridge.sh`, `mqtt.d/telemetry.sh`, `state.cgi`, `network.cgi`, `https-server`) skip
+  the tunnel interface. **Host:** `tests/test_lan_ip.py`; same awk run on IPCAM2 with a made-up `wg0` in front: LAN address.
+- **Way back:** none needed (display and offered addresses only).
+- **Camera test (IPCAM1, WireGuard on):** dashboard, Network page, the IP address sensor in Home Assistant and the offered RTSP address
+  show the LAN address; the tunnel still works.
 
 ### ONE-RESTART One restart per Wi-Fi outage (`[one-restart]`, branch `DEV`, 3.5.1-rc5) — `testing` (IPCAM1: SD + flash passed)
 

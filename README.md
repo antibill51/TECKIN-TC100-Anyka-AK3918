@@ -22,7 +22,7 @@ the camera.
 **Guides:** [Installation guide](docs/install.md) · [Guide d'installation (français)](docs/install.fr.md) ·
 [Known issues](docs/known-issues.md) · [Changelog](CHANGELOG.md) · [Contributing & UART](CONTRIBUTING.md)
 
-**Current release:** [3.6.1](https://github.com/morgeek/TECKIN-TC100-Anyka-AK3918/releases/tag/v3.6.1) (2026-12-28)
+**Current release:** [3.6.2](https://github.com/morgeek/TECKIN-TC100-Anyka-AK3918/releases/tag/v3.6.2) (2026-12-30) — validated on both test cameras (`IPCAM1` slot `a` with WireGuard & `IPCAM2` slot `b`, **F7 A/B** flash).
 
 | | |
 |---|---|

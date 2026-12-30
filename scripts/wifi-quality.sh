@@ -168,7 +168,7 @@ wq_sample() {
     echo "${_u%.*} $_sg" > "${WIFI_AVG_FILE:-/tmp/wifi-signal.avg}.tmp" && mv -f "${WIFI_AVG_FILE:-/tmp/wifi-signal.avg}.tmp" "${WIFI_AVG_FILE:-/tmp/wifi-signal.avg}"
   else
     WIFI_PROC_FILE="${WQ_WIRELESS:-}"
-    wifi_signal_read
+    wifi_signal_read nl80211
     _rssi="${WIFI_DBM:-null}"
   fi
   _prt=""; _pfl=""; _pln=""; [ -r "$STATE" ] && read -r _prt _pfl _pln < "$STATE"

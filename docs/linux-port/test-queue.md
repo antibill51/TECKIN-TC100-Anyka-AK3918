@@ -12,8 +12,8 @@ Status values: `to test`, `testing`, `passed`, `failed`, `blocked`.
 | [test-queue-in-service.md](test-queue-in-service.md) | changes of 3.0 to 3.5.0 in service for weeks, test never written down |
 | [archive/test-queue-archive.md](archive/test-queue-archive.md) | passed, replaced or abandoned |
 
-**State on 2026-12-26:** `IPCAM1` runs `3.6.0` (`mtd5` `stack`, build `ea2670ea`) and `IPCAM2` runs `3.6.0-rc1` (`mtd5` `stack`, build `816dd2b4`) on Linux `6.18.67+` (`smoke-check.sh --full` 20/20 PASS on both, 0 kernel error). Earlier `3.5.1` recette on `IPCAM1`: rc5 45/0/49, rc6 45/0/49; rc7 (web pages) and rc8 (HTTPS lockout), same kernel.
-`v3.5.0` is published without its signed package, so no camera is offered it; 3.5.1 is to replace it.
+**State on 2026-12-28:** **`v3.6.1`** is released and signed (`b0b2065e`). Both `IPCAM1` (F7 A/B slot `b`, `b 0 1`, 22 h soak) and `IPCAM2` (F7 A/B slot `a`, migrated without SD, 21 h 16 soak) run `3.6.1-rc1` on Linux `6.18.67+` (`smoke-check.sh --full` passing on both, 0 kernel errors). Earlier `3.5.1` recette on `IPCAM1`: rc5 45/0/49, rc6 45/0/49; rc7 (web pages) and rc8 (HTTPS lockout), same kernel.
+`OTA-01` passed on `IPCAM2` (`3.6.0-rc1` F6 → signed `v3.6.0`, `UPDATE_REQUIRE_SIG=1`).
 The work planned for 3.5.1: [archive/plan-3.5.1.md](archive/plan-3.5.1.md). Current plan: [plan-3.6.0.md](plan-3.6.0.md).
 
 ## What is left
@@ -432,7 +432,7 @@ Rules that apply to every entry:
   `sh scripts/sign-release.sh v3.5.0-rc2`: one line `signed, key b0b2065e, ready`, no question asked, nothing about the key
   file in the terminal. (3) The release now has `tc100-3.5.0-rc2-update.tar`; `SHA256SUMS.txt` and `MD5SUMS.txt` have its
   line (`shasum -a 256` of the downloaded file matches). (4) Run the command again: `already signed, key b0b2065e, ready`,
-  nothing uploaded. (5) IPCAM1 (.24, `UPDATE_REQUIRE_SIG=1`): Settings -> Update & backup -> manual upload of
+  nothing uploaded. (5) IPCAM1, `UPDATE_REQUIRE_SIG=1`): Settings -> Update & backup -> manual upload of
   `tc100-3.5.0-rc2-update.tar`: "Signed (key b0b2065e)" and the install button (install only with the owner's
   agreement). (6) One-click: `releases/latest` skips pre-releases, so this part waits for a full release (or a test
   release marked latest): before signing *Check for update* says the camera has the latest release and
@@ -733,7 +733,7 @@ is covered by the same trial.
   RECETTE_PASS='...' sh tests/camera/recette-host.sh --camera IP                       # safe checks, host checks
   RECETTE_PASS='...' sh tests/camera/recette-host.sh --camera IP --disruptive --wifi    # kill loop, Wi-Fi loop, day/night, privacy
   ```
-  Session 2 (owner at the camera): `--disruptive --wifi` on the .24 first, then on the .11. Shorter: `RECETTE_KILLS=10
+  Session 2 (owner at the camera): `--disruptive --wifi` on IPCAM1 first, then on IPCAM2. Shorter: `RECETTE_KILLS=10
   RECETTE_WIFI_CYCLES=3` (`RECETTE_CAMERA_ARGS`). Optional for the MQTT checks: `RECETTE_MQTT_HOST`, `RECETTE_MQTT_ROOT`
   (and `RECETTE_MQTT_USER` / `RECETTE_MQTT_PASS`) in the environment of the shell, never in the repository.
 - **Switch:** none (a test tool; the camera's settings are not changed).
@@ -759,8 +759,8 @@ is covered by the same trial.
     most, the wait logged) before it takes the baseline. Host test `test_privacy_baseline_waits_for_the_catch_up`
     with the IPCAM1 numbers. Next run: `pp-privacy` should PASS on both cameras; nothing to change on the cameras.
   - **2026-11-29 (`3.2.1` flash, safe mode without `--disruptive` / `--wifi`):**
-    - `IPCAM1` (`.24`): **`PASS 26 / FAIL 0 / SKIP 50`** (`720 s`), `config-unchanged PASS`.
-    - `IPCAM2` (`.11`, `RECETTE_FORK_WINDOW=60`): **`PASS 26 / FAIL 0 / SKIP 50`** (`184 s`), `config-unchanged PASS`.
+    - `IPCAM1` (IPCAM1): **`PASS 26 / FAIL 0 / SKIP 50`** (`720 s`), `config-unchanged PASS`.
+    - `IPCAM2` (IPCAM2, `RECETTE_FORK_WINDOW=60`): **`PASS 26 / FAIL 0 / SKIP 50`** (`184 s`), `config-unchanged PASS`.
   - **2026-11-30 (`3.2.1` flash, `--disruptive --wifi`, `RECETTE_KILLS=10 RECETTE_WIFI_CYCLES=3`, no password and no MQTT: those checks SKIP):** IPCAM1 `PASS 30 / FAIL 2 / SKIP 44`, IPCAM2 `PASS 31 / FAIL 1 / SKIP 44`; `config-unchanged` PASS and `/mnt/config` md5 identical before and after on both, state restored. FAILs: `W1-PRIVFILL pp-privacy` on both (privacy halves the frame rate, a camera finding) and `AUDIT-1116-KERNEL stream-cycles` 19/20 on IPCAM1 only, not reproduced (20/20 in a second run). All `RESULT` lines: [recette-2026-11-30.md](archive/recette-2026-11-30.md). Left: the run with the password and the MQTT host.
 
 ### AWB-SHORTDAY — a short day at night does not replace the morning gains (`[awb-shortday]`) — to test (IPCAM2)
@@ -870,9 +870,9 @@ is covered by the same trial.
   supported (README, `hardware-variants.md` "Known variants", `known-stock.txt` for the flash install), owner's
   decision. A step that differs → a `ts100` profile for that function only, chosen only on a TS100 (never a change of
   `tc100-f23-rtl8188fu`), and the TC100 control run again.
-- **2026-12-05 (IPCAM2 / `.11`, `gpio-check.sh read` control check — fixed to use read-only `devmem`):** `dd if=/dev/mem`
+- **2026-12-05 (IPCAM2 / IPCAM2, `gpio-check.sh read` control check — fixed to use read-only `devmem`):** `dd if=/dev/mem`
   returned `registers not readable` on ARM MMIO; fixed `rd32()` to use 2-arg read-only `devmem "$1" 32` when `MEM=/dev/mem`
-  (falling back to `dd` for host tests). Live re-run on `.11` (`3.3.0-dev1` flash) decoded all registers cleanly:
+  (falling back to `dd` for host tests). Live re-run on IPCAM2 (`3.3.0-dev1` flash) decoded all registers cleanly:
   SYSCTRL `4200031c 00000000 00000000 00000000`, banks 0/1/2 `dir 0008e800/00028000/00030000`, and all TC100 pins
   (`10 in=1`, `14 out=1`, `15 out=0`, `19 out=0`, `47 out=0`, `49 out=1`, `80 out=0`, `81 out=0`), LEDs `blue`/`ir`/`red`,
   `IR-cut state file: 1`. Host tests: `tests/test_gpio_check.py` (11 tests OK).

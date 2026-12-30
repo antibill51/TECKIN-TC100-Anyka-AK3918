@@ -15,7 +15,7 @@ dans `DEV` ; le noyau et tout ce qui touche la table flash vont sur `DEV`.
 
 ### 1. Défauts vérifiés, par ordre de priorité
 
-- [x] **AU-01. (mesure confirmée sur `.11` le 05/12 : `0x20150000=0x000383FF` ; patch `0031` ajouté sur `DEV` le 05/12 avec interrupteur `0644` `i2c_ak39.legacy_sda_mask=1`, à tester sur carte SD : `DEV-3.4.0` / `AU01-I2C-CLK`) I2C : le masque du délai SDA est posé par un OU au lieu d'un ET (patch `0005`, `ak39_i2c_clockrate`).**
+- [x] **AU-01. (mesure confirmée sur IPCAM2 le 05/12 : `0x20150000=0x000383FF` ; patch `0031` ajouté sur `DEV` le 05/12 avec interrupteur `0644` `i2c_ak39.legacy_sda_mask=1`, à tester sur carte SD : `DEV-3.4.0` / `AU01-I2C-CLK`) I2C : le masque du délai SDA est posé par un OU au lieu d'un ET (patch `0005`, `ak39_i2c_clockrate`).**
   Sans `sda-delay` dans le DT (cas de la TC100), `sda_delay = ~AK39_I2C_CLR_DELAY` puis `i2c_val |= sda_delay` : tous
   les bits du registre de contrôle passent à 1 sauf 7-8, dont START, NOSTOP, INTEN, le diviseur au maximum et
   `TXDIV_512`. Selon la formule du pilote, le bus tournerait à environ 7 kHz au lieu de 117 kHz ; chaque transfert est
@@ -25,7 +25,7 @@ dans `DEV` ; le noyau et tout ce qui touche la table flash vont sur `DEV`.
   boucle d'`i2cget -y -f 0 0x40 <reg>`. Comparer avec le pilote 4.4 d'origine : si l'original fait la même chose,
   l'image actuelle a été validée ainsi. Ensuite seulement : un ET, avec un interrupteur 0644 qui remet l'ancienne
   valeur (noyau SD, image seulement, pas de risque de brique). Effort S. Code vérifié ; **mesure faite le 05/12 sur
-  `.11` (3.3.0-dev1) :** `devmem 0x20150000 32` retourne `0x000383FF` (`TXDIV_512=1`, `TX_CLK_DIV=0xF`, `NOSTOP=1`,
+  IPCAM2 (3.3.0-dev1) :** `devmem 0x20150000 32` retourne `0x000383FF` (`TXDIV_512=1`, `TX_CLK_DIV=0xF`, `NOSTOP=1`,
   `NACKEN=1`), ce qui confirme le bug du OU sur le matériel réel (~7,3 kHz). Correction noyau réservée au cycle post-3.3.0 (carte SD d'abord).
 - [x] **AU-02. (fait le 04/12 sur `main`, `[httpsd-1203]`, à tester : `HTTPSD-1203`) `tc100-httpsd` : une requête reçue en partie n'expire jamais (`src/httpsd/tc100_httpsd.c:934-941`).**
   En `S_REQ_HDR` avec `ibuf_len > 0`, aucune des trois branches de délai ne s'applique. Avec 4 places par défaut et
@@ -345,7 +345,7 @@ de pousser.
 Tout peut aller sur `main` dès maintenant (les caméras ne prennent rien de `main` sans mise à jour). Si des corrections
 sont prêtes avant la mise à jour des caméras, elles peuvent former une 3.2.3.
 
-- [x] **W1-PRIVFILL, le mode privé divise la cadence par deux — validé PASS sur `.11` le 05/12 (`cap 125/125`, `pp_ms 1`, masque ISP plein cadre).** Banc du 30/11
+- [x] **W1-PRIVFILL, le mode privé divise la cadence par deux — validé PASS sur IPCAM2 le 05/12 (`cap 125/125`, `pp_ms 1`, masque ISP plein cadre).** Banc du 30/11
   ([recette-2026-11-30.md](recette-2026-11-30.md)) : avec `/tmp/tc100_privacy`, IPCAM1 passe de 118 à 58 images par
   fenêtre de 5 s (`pp_ms` 2 → 2409), IPCAM2 de 115 à 56 (`pp_ms` 1 → 2156). Environ 40 ms de remplissage par image
   1080p dans la mémoire de capture non cachée, plus que l'intervalle de 40 ms à 25 i/s. Pistes : donner à l'encodeur
@@ -356,7 +356,7 @@ sont prêtes avant la mise à jour des caméras, elles peuvent former une 3.2.3.
 - [x] **Banc : `stream-cycles` sans détail — fait sur `DEV` le 01/12 (`stream-cycles.stats`, une ligne par cycle ; un cycle raté écrit la fin du journal vidéo et de `dmesg` dans `recette.log`).** Échec isolé 19/20 sur IPCAM1 le 30/11, non reproduit (20/20 sur IPCAM2 et
   sur IPCAM1 30 min plus tard). `c_stream_cycles` dans `tests/camera/recette.sh` ne dit pas quel cycle a échoué :
   écrire dans `recette.log` une ligne par cycle (numéro, pid, secondes attendues avant la ligne `STAT`).
-- [x] **dmesg `ak_isp_set_isp_capturing:4603 warning: request irq set isp pause fail` — validé PASS sur `.24` le 05/12 (patch `0027`, 20/20 cycles, 0 avertissement).** Cause : `stop_streaming` coupe l'interruption de l'ISP puis demande à cette même interruption de mettre l'ISP en pause et l'attend 100 ms (en réalité 1 à 2 s : `msleep(1)` dure 10 à 20 ms à HZ=100, voir AU-20) ; elle ne peut pas venir, le pilote coupe ensuite l'ISP lui-même. Sans conséquence sur l'image, mais 100 ms perdues à chaque arrêt. Le patch coupe l'ISP tout de suite (mêmes registres) ; `ak39_vi.pause_wait=1` remet l'ancienne attente. Constat d'origine : 23 fois sur IPCAM1 et 26 sur
+- [x] **dmesg `ak_isp_set_isp_capturing:4603 warning: request irq set isp pause fail` — validé PASS sur IPCAM1 le 05/12 (patch `0027`, 20/20 cycles, 0 avertissement).** Cause : `stop_streaming` coupe l'interruption de l'ISP puis demande à cette même interruption de mettre l'ISP en pause et l'attend 100 ms (en réalité 1 à 2 s : `msleep(1)` dure 10 à 20 ms à HZ=100, voir AU-20) ; elle ne peut pas venir, le pilote coupe ensuite l'ISP lui-même. Sans conséquence sur l'image, mais 100 ms perdues à chaque arrêt. Le patch coupe l'ISP tout de suite (mêmes registres) ; `ak39_vi.pause_wait=1` remet l'ancienne attente. Constat d'origine : 23 fois sur IPCAM1 et 26 sur
   IPCAM2 depuis le démarrage, chaque fois à côté d'une ligne `stream stopped` (arrêt du serveur vidéo ou bascule
   jour/nuit). Aucun effet constaté. Voir côté pilote ISP s'il est sans conséquence, et le faire taire si c'est le cas.
 - [ ] **Signature des mises à jour : décision du propriétaire** (point ci-dessous dans « Suivi post-3.2.2 »).
@@ -442,12 +442,12 @@ Par ordre de priorité (le gain est la taille xz dans l'image `stack`) :
 
 - [x] **F1. `liblzma.so.5` hors de l'image flash (-68 Ko, fait le 30/11).** Seul `mksquashfs` en avait besoin, et il
   est déjà exclu de l'image (il tourne depuis la carte à l'installation). `tests/test_flash_image.py` le vérifie.
-- [x] **F2. Point d'accès de secours sans `hostapd` (-245 Ko) — validé PASS sur `.24` et retiré de `stack.sqfs` en `3.3.0`/`3.4.0-dev1`.** `wifi-rescue.sh` lance `wpa_supplicant` en point d'accès (`mode=2`) ; si le point d'accès n'est pas monté en 8 s, `hostapd` prend le relais ; `WIFI_RESCUE_HOSTAPD=1` force `hostapd`. `hostapd` reste dans l'image jusqu'à l'essai sur les deux caméras, puis la release suivante l'enlève. Texte d'origine : `wpa_supplicant` (déjà dans l'initramfs) sait faire
+- [x] **F2. Point d'accès de secours sans `hostapd` (-245 Ko) — validé PASS sur IPCAM1 et retiré de `stack.sqfs` en `3.3.0`/`3.4.0-dev1`.** `wifi-rescue.sh` lance `wpa_supplicant` en point d'accès (`mode=2`) ; si le point d'accès n'est pas monté en 8 s, `hostapd` prend le relais ; `WIFI_RESCUE_HOSTAPD=1` force `hostapd`. `hostapd` reste dans l'image jusqu'à l'essai sur les deux caméras, puis la release suivante l'enlève. Texte d'origine : `wpa_supplicant` (déjà dans l'initramfs) sait faire
   point d'accès (`mode=2`) avec `BR2_PACKAGE_WPA_SUPPLICANT_AP_SUPPORT=y` (coût RAM à mesurer, quelques dizaines de Ko).
   Appelants à adapter : `scripts/wifi-rescue.sh`, `wifi-try.sh`, `net-guard.sh`, `v3/linux66-sd/wifi-apply`,
   `v3/autorun-linux66.sh`. Test : WIFI-RESCUE sur les deux caméras (le point d'accès doit fonctionner sur `rtl8xxxu`
   comme avec `hostapd`).
-- [x] **F3 (validé PASS sur `.24` et `curl`/`libcurl`/`libz`/`libatomic` retirés de `stack.sqfs` en `3.4.0-dev1`, `stack.sqfs` = `1 536 000` B). Remplacer `curl` + `libcurl` + `libz` + `libatomic` (-310 Ko environ).** mbedTLS est déjà présent
+- [x] **F3 (validé PASS sur IPCAM1 et `curl`/`libcurl`/`libz`/`libatomic` retirés de `stack.sqfs` en `3.4.0-dev1`, `stack.sqfs` = `1 536 000` B). Remplacer `curl` + `libcurl` + `libz` + `libatomic` (-310 Ko environ).** mbedTLS est déjà présent
   (`tc100-httpsd`, `tc100-whep`). Un petit client `tc100-fetch` (GET/POST HTTP et HTTPS, fichier envoyé, délai,
   vérification du certificat avec le bundle) couvre `notify.sh`, `telegram-bot-daemon.sh`, `update-check.sh`,
   `time-fallback.sh`, `config_exchange.cgi`, `stream.sh`. Vérifier d'abord ce que `mqtt-bridge.sh` fait encore avec
@@ -467,7 +467,7 @@ Par ordre de priorité (le gain est la taille xz dans l'image `stack`) :
     + `libatomic`, soit environ 310 Ko, moins `tc100-fetch` (à mesurer sur l'image de CI : pas de build ARM de Buildroot
     en local). La version-ci **augmente** `stack` de la taille de `tc100-fetch` : vérifier `flash_budget.py` sur
     l'artefact de CI (`STACK_MAX` de la version de migration F6).
-- [x] **F4. (validé PASS sur `.11` et `ext/bin/alsa`/`libasound`/`share/alsa` retirés de `stack.sqfs` en `3.3.0`/`3.4.0-dev1`) Remplacer `libasound` + `aplay` / `arecord` / `amixer` et `ext/share/alsa` (-230 Ko environ).**
+- [x] **F4. (validé PASS sur IPCAM2 et `ext/bin/alsa`/`libasound`/`share/alsa` retirés de `stack.sqfs` en `3.3.0`/`3.4.0-dev1`) Remplacer `libasound` + `aplay` / `arecord` / `amixer` et `ext/share/alsa` (-230 Ko environ).**
   `tc100_rtsp` capture déjà le son sans `libasound`. Un outil `tc100-pcm` (lecture, enregistrement, volume, par les
   ioctl ALSA bruts) remplace les trois. Appelants : `audio_stream.cgi`, `upload_audio.cgi`, `v3/S39tc100-linux66`,
   `v3/dev/aec-measure.sh`, la page *Settings*. Tests : haut-parleur, son téléversé, push-to-talk, niveau micro.
@@ -482,7 +482,7 @@ Par ordre de priorité (le gain est la taille xz dans l'image `stack`) :
 - [x] **F5. (décidé le 09/12 : garder le bundle complet, rien à faire) Bundle de certificats (-100 Ko au plus) : décision du propriétaire.** Le bundle Mozilla complet sert les
   webhooks et serveurs choisis par l'utilisateur. Option : un bundle réduit (Telegram, GitHub, ntfy, Let's Encrypt,
   grandes AC) plus un bundle personnel dans `/mnt/config`. Ne rien faire sans accord.
-- [x] **F6. (validé PASS sur `.11` legacy loop et `.24` natif `/dev/mtdblock6`, fusionné dans `main` en `3.3.0`) Nouveau découpage : `stack` 3,75 Mo, `vendor` 128 Kio (+896 Kio pour `stack`, +32 %).** Conçu le
+- [x] **F6. (validé PASS sur IPCAM2 legacy loop et IPCAM1 natif `/dev/mtdblock6`, fusionné dans `main` en `3.3.0`) Nouveau découpage : `stack` 3,75 Mo, `vendor` 128 Kio (+896 Kio pour `stack`, +32 %).** Conçu le
   01/12 avec le propriétaire. Écriture de partitions : **accord explicite du propriétaire avant tout essai sur caméra.**
   - **Ce qui ne bouge pas, et pourquoi.** U-Boot lit, d'après son environnement écrit une seule fois à la première
     installation (`stock-hook.sh`) : le noyau, `0x200000` octets à `0x39000` (`flashload`), et l'initrd, `0x1ec000`
@@ -663,7 +663,7 @@ Rapport : [audit-2026-11-24-optim.md](audit-2026-11-24-optim.md) (lecture seule 
 L'audit complet est dans [audit-2026-11-16.md](audit-2026-11-16.md). Les corrections sont dans `main` et attendent
 les tests caméra `AUDIT-1116-*` de `test-queue.md`. Ce qui reste ouvert, par ordre de priorité :
 
-- [x] **AUDIT-1116-FLASHBOOT** (résolu le 2026-11-29 avec accord explicite du propriétaire) : lecture seule U-Boot confirmée sur `.24` (`flashboot=227`) et `.11` (`flashargs=200`, `flashboot=61`) `< 256` ; `v3/install/stock-hook.sh` mis à jour pour écrire `sdargs`, `flashargs`, `flashload` et `sdboot`/`flashboot` courts (`< 256` car. bruts et expansés, vérifié par `tests/test_hwinventory.py::HWInventoryTest::test_stock_hook_uboot_vars_under_256`).
+- [x] **AUDIT-1116-FLASHBOOT** (résolu le 2026-11-29 avec accord explicite du propriétaire) : lecture seule U-Boot confirmée sur IPCAM1 (`flashboot=227`) et IPCAM2 (`flashargs=200`, `flashboot=61`) `< 256` ; `v3/install/stock-hook.sh` mis à jour pour écrire `sdargs`, `flashargs`, `flashload` et `sdboot`/`flashboot` courts (`< 256` car. bruts et expansés, vérifié par `tests/test_hwinventory.py::HWInventoryTest::test_stock_hook_uboot_vars_under_256`).
   Vérifier qu'une caméra installée par `stock-hook.sh` démarre bien la
   3.0 depuis la flash : la ligne `flashboot` fait environ 270 caractères, au-delà de la limite de 256.
   *Décision du propriétaire 25/11 :* lecture seule de l'environnement U-Boot sur les deux caméras (rien n'est écrit) :
@@ -764,7 +764,7 @@ sur une caméra, interrupteur de retour arrière, entrée dans test-queue.md.
   dixièmes de seconde par page. Même JSON octet pour octet, tests à deux arbres comme `test_httpfront_poll.py`.
 
 ### B2. Trouvé dans les relevés du 18/11 (2 jours en 3.0.1) — à traiter avant la 3.0.2 finale
-- [x] **DN-FLAP (remède 1 fait 2026-11-23 `[dn-flap]`, à tester sur la .11 deux soirs et sur la .24 : test-queue `DN-FLAP`, coupure `DN_FLAP_BACKOFF=0` dans `daynight.conf`), allers-retours jour / nuit en pièce faiblement éclairée (.11, 13 cycles sur 2 soirs).** Source
+- [x] **DN-FLAP (remède 1 fait 2026-11-23 `[dn-flap]`, à tester sur IPCAM2 deux soirs et sur IPCAM1 : test-queue `DN-FLAP`, coupure `DN_FLAP_BACKOFF=0` dans `daynight.conf`), allers-retours jour / nuit en pièce faiblement éclairée (IPCAM2, 13 cycles sur 2 soirs).** Source
   `vendor` (`dn_step_vendor`, `src/supervisord/supervisord.c` ; même logique dans `auto-night-daemon.sh`). En nuit,
   la lumière IR fait baisser `lum` sous `VENDOR_DAY_LUM` (1536) avec de la lumière visible → jour ; en jour le capteur
   est au gain maximum mais les compteurs AWB (~200 000) retiennent le jour, puis redescendent → nuit. Pistes, une
@@ -775,10 +775,10 @@ sur une caméra, interrupteur de retour arrière, entrée dans test-queue.md.
   2. seuil de jour compensé de l'IR : retenir `lum` juste après le passage en nuit (IR allumé) et n'accepter le jour
      que si `lum` baisse d'au moins 50 % par rapport à cette valeur ;
   3. en jour, ne pas laisser `AWB_DAY_CNT` retenir le jour quand le gain est au maximum (`idx` > 30 000).
-  Test : les relevés `daynight.log` de la .11 entre 22 h et 2 h (journal de nuit `/tmp/log/nightmode.log`).
+  Test : les relevés `daynight.log` d'IPCAM2 entre 22 h et 2 h (journal de nuit `/tmp/log/nightmode.log`).
   Fait : la piste 1 (C `supervisord.c` et shell `auto-night-daemon.sh`, source `vendor`) ; les pistes 2 et 3 restent
   ouvertes si le recul ne suffit pas.
-- [x] **AWB-NIGHT (fait 2026-11-23 `[awb-night]`, à tester sur les deux caméras : test-queue `AWB-NIGHT`, coupure `RTSP_AWB_NIGHT=0`), AWB-05 ne doit pas piloter les gains sous IR (.24 : 1618 kbit/s toute la nuit au lieu de ~650).**
+- [x] **AWB-NIGHT (fait 2026-11-23 `[awb-night]`, à tester sur les deux caméras : test-queue `AWB-NIGHT`, coupure `RTSP_AWB_NIGHT=0`), AWB-05 ne doit pas piloter les gains sous IR (IPCAM1 : 1618 kbit/s toute la nuit au lieu de ~650).**
   Au passage jour → nuit d'un serveur qui tourne, la boucle grey-world continue sur l'image IR (bleu ×4,8, `bex`
   1228 près du plafond 1536) : bruit de couleur amplifié, débit au plafond. Après un redémarrage de nuit : 650
   kbit/s. Corriger : au passage en nuit (jeu de paramètres de nuit de l'ISP), arrêter la boucle et rendre la main à
@@ -797,8 +797,8 @@ sur une caméra, interrupteur de retour arrière, entrée dans test-queue.md.
 
 ### B3. Trouvé dans la première nuit en 3.0.2-rc2 (24/11)
 - [x] **NIGHT-CEIL, clos le 27/11 : bruit de nuit à fort gain, plafond de 900 kbit/s la nuit par défaut depuis la
-  rc8.** Nuit du 26-27/11 sur la .24 avec `RTSP_NIGHT_KBPS=900` : moyenne ~910 kbit/s sur 50 mesures, retour à 1600 le
-  jour, aucun faux mouvement ; image acceptée par le propriétaire (27/11 08:15). La .11 sans plafond tournait d'elle-même
+  rc8.** Nuit du 26-27/11 sur IPCAM1 avec `RTSP_NIGHT_KBPS=900` : moyenne ~910 kbit/s sur 50 mesures, retour à 1600 le
+  jour, aucun faux mouvement ; image acceptée par le propriétaire (27/11 08:15). IPCAM2 sans plafond tournait d'elle-même
   à ~945. Le propriétaire a validé le défaut (27/11) : `NIGHT_KBPS_DEFAULT 900` dans `tc100_rtsp.c`, clé absente = 900,
   `RTSP_NIGHT_KBPS=0` dans `rtsp.env` = pas de plafond. Reste la vérification caméra NIGHT-KBPS-DEFAULT (`test-queue.md`).
   Les points ci-dessous sont l'historique de l'enquête.
@@ -819,7 +819,7 @@ sur une caméra, interrupteur de retour arrière, entrée dans test-queue.md.
     QP de qualité VBR + N la nuit) et `RTSP_NIGHT_KBPS=N` (plafond de nuit en kbit/s) dans `rtsp.env`, lus au
     démarrage et à chaque bascule, remis à la valeur configurée le jour, `md_enc_restart()` à chaque changement. Avec
     l'ABR : le débit en vigueur est le plus bas des deux. Les deux à 0 = comportement d'avant (test hôte). À essayer
-    seulement si A/B confirment le bruit : `RTSP_NIGHT_VBR_QP_ADD=3` ou `RTSP_NIGHT_KBPS=900` sur la .24, une nuit.
+    seulement si A/B confirment le bruit : `RTSP_NIGHT_VBR_QP_ADD=3` ou `RTSP_NIGHT_KBPS=900` sur IPCAM1, une nuit.
   - **Relevé A (sans caméra) :** dans le `daynight.log` sauvé de la nuit du 24-25/11 (`tc100-fix/night-2411/`), gain
     total = (isp_d_gain x ((a_gain x d_gain) >> 8)) >> 16 et `lumi` aux trois périodes (18:22-20:12, 22:38-06:50,
     aube). Gain nettement plus bas avant 20:12 et qui baisse avec le débit à l'aube = cause 1 confirmée.
@@ -833,7 +833,7 @@ sur une caméra, interrupteur de retour arrière, entrée dans test-queue.md.
     nuit ; il doit appeler `md_enc_restart()` (une marche de QP change les tailles d'images sans mouvement). Risque :
     image de nuit un peu plus douce. Cause 2 (état de l'algorithme AWB du pilote gardé, ~15 %) : seulement si B le
     montre, et c'est un changement noyau (noyau SD d'abord).
-- [x] **NIGHT-CEIL (hypothèse écartée le 26/11 par le relevé B : la façon d'entrer en nuit ne change pas le débit), confirmé la nuit du 24-25/11, et ce n'est pas AWB-05 (priorité haute pour la 3.0.2).** La .24 est
+- [x] **NIGHT-CEIL (hypothèse écartée le 26/11 par le relevé B : la façon d'entrer en nuit ne change pas le débit), confirmé la nuit du 24-25/11, et ce n'est pas AWB-05 (priorité haute pour la 3.0.2).** IPCAM1 est
   restée au plafond, 1600 kbit/s, de 22:38 à 06:50 avec AWB-05 en pause (gains neutres). Ce qui décide : **la façon
   d'entrer en nuit.** Nuit commencée au démarrage du serveur vidéo → 870-960 kbit/s (24/11 18:22-20:12) ou 650
   kbit/s (17/11 02:10) ; nuit entrée par le passage du soir d'un serveur déjà lancé → plafond toute la nuit (17-18/11,
@@ -845,7 +845,7 @@ sur une caméra, interrupteur de retour arrière, entrée dans test-queue.md.
   (rotation du journal de 1 Mo, 8 h gardées).
 - [x] **SUBSTREAM-LOOP (clos côté caméra le 26/11 : les lignes de fermeture montrent un `TEARDOWN received` du
   client ; reste à lire les journaux Frigate / go2rtc côté propriétaire), le sous-flux H.264 est rouvert toutes les ~3 min toute la nuit sur les deux caméras**
-  (`free encoder: H.264 closed after ~1800 pictures`, et sur la .24 `rtsp: 3 connections from one address, client 2
+  (`free encoder: H.264 closed after ~1800 pictures`, et sur IPCAM1 `rtsp: 3 connections from one address, client 2
   closed for a new one`) : un client du sous-flux (Frigate / go2rtc ?) part et revient en boucle. Côté propriétaire :
   ses journaux. Côté caméra : fait (`[sub-loop]`, entrée test-queue SUBSTREAM-LOOP, `to test`) : une ligne
   `rtsp: client N (ip chemin transport) closed after S s, ...: <raison>` à chaque fermeture (TEARDOWN, pair fermé,
@@ -854,13 +854,13 @@ sur une caméra, interrupteur de retour arrière, entrée dans test-queue.md.
   aux journaux go2rtc / Frigate. Règle du serveur à garder en tête : `Session: ...;timeout=60` annoncé, seule une
   requête RTSP acceptée remet l'horloge à zéro (pas le RTCP) ; un client TCP en lecture n'expire jamais, un client
   UDP en lecture expire à 90 s sans requête, un client qui ne lit pas à 60 s.
-- [x] **Ancienne entrée NIGHT-CEIL (gardée pour l'historique) : débit de nuit au plafond sur la .24 malgré AWB-NIGHT.** *Testeur, 24/11 18:20 : le
-  `nightmode.log` de la .24 montre nuit 08:08 → jour 08:11 (heure locale) : les 3 min au plafond étaient une
+- [x] **Ancienne entrée NIGHT-CEIL (gardée pour l'historique) : débit de nuit au plafond sur IPCAM1 malgré AWB-NIGHT.** *Testeur, 24/11 18:20 : le
+  `nightmode.log` d'IPCAM1 montre nuit 08:08 → jour 08:11 (heure locale) : les 3 min au plafond étaient une
   courte nuit juste après le démarrage, à l'aube, pas une nuit établie. Priorité plus basse ; la nuit du 24-25/11
   tranche (journal 1 Mo actif sur les deux caméras depuis 18:22, vidéo non redémarrée jusqu'au matin). Pour la
   RC3 : rien à corriger sur ce point avant cette lecture.* Au démarrage à l'aube, AWB-05 s'est bien mis
   en pause (`ISP auto`) mais le débit est resté à 1500-1870 kbit/s pendant 3 min (gain 26×, exposition qui bouge),
-  alors que la .11 est restée à 650-890 kbit/s toute la nuit. Pas de correctif tant qu'on ne sait pas si c'est la
+  alors que IPCAM2 est restée à 650-890 kbit/s toute la nuit. Pas de correctif tant qu'on ne sait pas si c'est la
   lumière de l'aube sous l'IR, le bruit de nuit à fort gain, le 3D-NR ou le budget R1 (voulu : à 10 i/s une image
   bruitée peut prendre tout le plafond ; `RTSP_FE_FPS=0` le ramène à 640 kbit/s). Mesure de la nuit du 24-25/11 :
   `RTSP_LOGMAX=1048576` dans `rtsp.env` sur les deux caméras, pas de redémarrage vidéo avant le matin, relever les
@@ -868,8 +868,8 @@ sur une caméra, interrupteur de retour arrière, entrée dans test-queue.md.
   bruit de nuit (NR 64-512 / 512-1024 à 26×), 3D-NR ou plafond de budget de nuit ; plafond seulement à l'aube et au
   crépuscule → lumière changeante, sans doute acceptable ; débit normal → cas particulier du démarrage à l'aube.
   Ensuite un seul correctif ciblé, avec son interrupteur.
-- [ ] **WIFI-POWERON, `rtl8xxxu: Failed power on` ×2 au premier démarrage après la mise à jour web (.11, 23/11).**
-  Rattrapé par les essais du pilote (+7 s), absent après un redémarrage et absent sur la .24 avec la même mise à jour.
+- [ ] **WIFI-POWERON, `rtl8xxxu: Failed power on` ×2 au premier démarrage après la mise à jour web (IPCAM2, 23/11).**
+  Rattrapé par les essais du pilote (+7 s), absent après un redémarrage et absent sur IPCAM1 avec la même mise à jour.
   Piste : la puce restée alimentée par l'ancien firmware pendant le redémarrage de la mise à jour. Pas de correctif
   (il toucherait la chaîne de mise à jour pour un cas unique qui se corrige seul) ; à regarder à chaque mise à jour,
   et seulement s'il se répète : couper la puce ou réinitialiser le périphérique USB avant le redémarrage.
@@ -880,11 +880,11 @@ sur une caméra, interrupteur de retour arrière, entrée dans test-queue.md.
 - [x] **Une deuxième instance de `tc100_rtsp` ne touche pas au cœur de l'encodeur** avant d'avoir la capture
   (`fe_hw_init` déplacé après `VIDIOC_REQBUFS`, POLISH-01) : vu le 15/11, le watchdog de service relançait le binaire d'origine
   pendant un test en RAM, chaque essai faisait perdre une image à l'instance en marche.
-- [ ] **Débit des enregistrements :** valider le mode smart sur 24 h (ENC-02 point 3, `smart=1` sur la .11 depuis
+- [ ] **Débit des enregistrements :** valider le mode smart sur 24 h (ENC-02 point 3, `smart=1` sur IPCAM2 depuis
   3.0.1) ; attendu -10 à -30 % sur une scène calme pour Frigate. Puis décider du défaut `smart` pour toutes.
 - [ ] **Tampon du sous-flux 128 Ko (`RTSP_FE_SUBBUF=1`) :** test ENC-02 point 1 avec le propriétaire (VLC sur le
   sous-flux) ; s'il passe, en faire le défaut.
-- [ ] **Démarrage :** 3.0.1 sur la .11 : `network_ready` 17,7 s, `rtsp_launched` 25,0 s, `web_ready` 26,3 s,
+- [ ] **Démarrage :** 3.0.1 sur IPCAM2 : `network_ready` 17,7 s, `rtsp_launched` 25,0 s, `web_ready` 26,3 s,
   `boot_complete` 70,6 s : le critère `rtsp_launched` ~25 s est atteint. Ne gagner sur 26 → 70 s que si c'est gratuit
   (lire `/tmp/boot-trace.txt`, déplacer après la vidéo ce qui ne sert pas au flux).
 - [ ] **Annulation d'écho (`RTSP_AUDIO_AEC=1`) :** codée, jamais validée (AEC-01, conversation réelle avec le propriétaire).
@@ -926,7 +926,7 @@ micro inactif sans DSP, MQTT / présence sans fork). Mesurer avant / après sur 
   Basic, tout cas non géré renvoyé à `httpd` ; interrupteur `TC100_NATIVE_STATUS` existant. **Critère :** < 50 ms par
   appel, 0 fork, JSON identique.
 
-### 2. Qualité d'image : balance des blancs de l'ISP (.11) et image de nuit
+### 2. Qualité d'image : balance des blancs de l'ISP (IPCAM2) et image de nuit
 - **14/11 19:45 : AWB-04 ne suffit pas (le propriétaire voit encore le cycle, plus rapide). Vraie cause mesurée : l'AWB
   automatique de l'ISP lui-même** fait osciller la couleur (Cb/Cr ±20 d'une seconde à l'autre) même sur une région fixe ;
   figé en manuel, la même scène reste à ±1,4. **AWB-05 :** ISP en balance des blancs manuelle, nos gains de boucle pilotent
@@ -935,16 +935,16 @@ micro inactif sans DSP, MQTT / présence sans fork). Mesurer avant / après sur 
   fixe `colortemp_stable_cnt_thresh` = 2 : l'ISP changeait de région d'illuminant (et de matrice de couleurs) 25 fois par
   minute sous lampe. Passé à 60 en direct sur les deux caméras : 0 changement. `tc100_rtsp` l'applique désormais
   (`RTSP_ISP_AWB_STABLE`, défaut 60). À valider sur l'image par le propriétaire avec la prochaine build.
-- **MIS À JOUR 14/11 soir : cause principale trouvée, le filtre IR-cut de la .11 n'était pas en position jour** (image
+- **MIS À JOUR 14/11 soir : cause principale trouvée, le filtre IR-cut d'IPCAM2 n'était pas en position jour** (image
   magenta, RGB 125/81/109 ; une impulsion jour → 93/99/103, neutre). Correctif : réaffirmation du filtre toutes les 30 min
-  (`scripts/ircut-reassert.sh`, `IRCUT_REASSERT_MIN`, 1a49117). Reste : vérifier sur la .11 avec une build qui contient
+  (`scripts/ircut-reassert.sh`, `IRCUT_REASSERT_MIN`, 1a49117). Reste : vérifier sur IPCAM2 avec une build qui contient
   AWB-03 + la réaffirmation ; l'hystérésis de l'AWB de l'ISP n'est à faire que si la teinte bouge encore.
-- **AWB de l'ISP (.11) :** même avec notre boucle coupée (`awb.off`), l'AWB interne de l'ISP change de région
-  d'illuminant toutes les ~2 s (`/tmp/cam_awb` champ 11 : 9, 7, 6, 4, 3, 2, 1) ; la .24 reste sur la région 0. AWB-03
+- **AWB de l'ISP (IPCAM2) :** même avec notre boucle coupée (`awb.off`), l'AWB interne de l'ISP change de région
+  d'illuminant toutes les ~2 s (`/tmp/cam_awb` champ 11 : 9, 7, 6, 4, 3, 2, 1) ; IPCAM1 reste sur la région 0. AWB-03
   (sur `main`) a divisé par deux nos changements de gains mais la teinte visible suit encore l'ISP. **À faire :** donner
   de l'hystérésis à l'AWB de l'ISP (vitesse / plage stable / poids des régions dans `/lib/firmware/anyka/isp.conf` ou par
   `AK_ISP_SET_AWB` ; voir vendor-re-findings.md et le patch 0006), ou figer l'AWB de l'ISP une fois stable (gains
-  manuels égaux aux gains courants) et laisser notre boucle corriger finement. **Critère :** sur la .11, scène fixe,
+  manuels égaux aux gains courants) et laisser notre boucle corriger finement. **Critère :** sur IPCAM2, scène fixe,
   `idx` stable et < 5 changements de gains par minute ; un changement de lampe réglé en < 1 min.
 - **Nuit (HW-09) :** réglage `DENOISE` -50 / 0 / +50 au jeu de nuit à mesurer (contrôle programmé le 14/11 au soir) ; puis
   choisir la valeur par défaut de nuit.
@@ -962,31 +962,31 @@ micro inactif sans DSP, MQTT / présence sans fork). Mesurer avant / après sur 
   À ne pas faire : SAO, AMP, tranches multiples, plage de recherche (peu ou pas de gain, risque de blocage).
   **15/11 : 1, 2, 3 et 5 codés** (accord du propriétaire ; branche `enc-fixes`, tests hôte seulement) : à vérifier sur
   une caméra, `test-queue.md` ENC-02 (interrupteurs `RTSP_FE_FPS=0`; tampon sous-flux 128 Ko en option `RTSP_FE_SUBBUF=1`, 57 Ko vendeur par défaut). Reste le 4 (T1, banc). **16/11 :** banc T1 écrit, à lancer : [frontier/t1-qp-bench.md](../frontier/t1-qp-bench.md), `T1-QP-BENCH`.
-  **15/11 matin, .24 (fusionné sur main, fc7b754) :** ligne R1 correcte, IDR 71-74 Ko toutes les 2,5 s la nuit, 0 échec
+  **15/11 matin, IPCAM1 (fusionné sur main, fc7b754) :** ligne R1 correcte, IDR 71-74 Ko toutes les 2,5 s la nuit, 0 échec
   quand rien ne dérange le test. Le débit d'une scène fixe dépend surtout de la balance des blancs : rc44 400 Ko / 5 s,
   nouveau binaire avec AWB-05 155 Ko / 5 s, sans AWB-05 (`RTSP_AWB_MANUAL=0`) 1 Mo / 5 s (R1 laisse monter au plafond
   les variations de couleur de l'ISP). Reste : scène chargée la nuit, 24 h, 128 Ko, smart=1.
-- **MIS À JOUR 14/11 soir : cause trouvée.** Mesuré sur la .24 : ~64 kbit par image quelle que soit la scène (le budget
+- **MIS À JOUR 14/11 soir : cause trouvée.** Mesuré sur IPCAM1 : ~64 kbit par image quelle que soit la scène (le budget
   1600 / 25) : VBR = CBR. `rc.h` : la QP « qualité » de VBR est `qmin + 2` = 27, trop basse pour qu'une image coûte moins
   que le budget. **À faire (après choix du propriétaire) :** QP qualité réglable (`RTSP_VBR_QP`, défaut proposé 33),
-  mesurer 30 / 33 / 36 sur la .24 (débit + image).
-- **Constat du 14/11 :** les deux caméras `vbr=1` (la .11 `smart=1`), journal `1600 kbit/s ceiling (VBR)`, moyenne 1576-1584
+  mesurer 30 / 33 / 36 sur IPCAM1 (débit + image).
+- **Constat du 14/11 :** les deux caméras `vbr=1` (IPCAM2 `smart=1`), journal `1600 kbit/s ceiling (VBR)`, moyenne 1576-1584
   kbit/s sur une scène intérieure de jour, donc au plafond ; QP 25-48, GOP 50. **À faire :** mesurer sur une scène immobile
   (objectif masqué, avec le propriétaire) ; si le débit ne descend pas nettement (-20 à -40 % attendus, ENC-01), revoir la
   régulation VBR de l'encodeur libre (`src/h265enc/`, `rc.h` : cible = plafond ? QP plancher 25 trop bas pour une scène
   bruitée ?). **Gain :** bande passante et place des enregistrements Frigate.
 
 ### 4. Fiabilité Wi-Fi : `ampdu_tx=0` pour toutes les caméras — FAIT (décision du 14/11 16:28, défaut `WIFI_AMPDU_TX=0`, 1a49117)
-- `ampdu_tx=0` a supprimé les blocages de la .11 (0 en 8 min contre 1-2 / min). Le défaut `WIFI_AMPDU_TX=0` est décidé et
+- `ampdu_tx=0` a supprimé les blocages d'IPCAM2 (0 en 8 min contre 1-2 / min). Le défaut `WIFI_AMPDU_TX=0` est décidé et
   en place : `config/boot.conf.dist` (lignes 173-177), lu au démarrage par `v3/autorun-linux66.sh` (lignes 31-41) avant
   l'association Wi-Fi, pour toutes les caméras. `WIFI_AMPDU_TX=1` garde l'agrégation. Rien de plus à décider (vérifié 2026-11-16).
 
 ### 5. Temps de démarrage
-- **15/11 nuit :** nouveau `cfg-persist` essayé sur la .24 : sauvegarde 10,4 s → 5,4 s. Les 5 s restantes = la boucle par
+- **15/11 nuit :** nouveau `cfg-persist` essayé sur IPCAM1 : sauvegarde 10,4 s → 5,4 s. Les 5 s restantes = la boucle par
   fichier (~180 forks : `cmp` / `md5sum` / `cat`) ; à faire : un seul `md5sum` comparé à une liste précalculée.
 - **14/11 soir, cause principale trouvée et corrigée :** chaque sauvegarde des réglages en flash bloquait le CPU à 100 %
   ~10 s (lecture des deux emplacements octet par octet, `dd bs=1`), au démarrage et à chaque changement de réglage.
-  Lecture par blocs de 4 Kio (0,15 s au lieu de 2,5 s par emplacement, vérifié sur la .24) et compteur de boot-guard
+  Lecture par blocs de 4 Kio (0,15 s au lieu de 2,5 s par emplacement, vérifié sur IPCAM1) et compteur de boot-guard
   sauvé en arrière-plan. À vérifier avec la prochaine build (trace de démarrage, `rtsp_launched` visé ~25 s).
 - **14/11 soir :** traces par étape ajoutées (`/tmp/boot-trace.txt`, 37 marqueurs sans fork). Étape suivante : lire le
   profil sur les deux caméras avec la prochaine build, puis déplacer ce qui ne sert pas à la première image.
@@ -1018,9 +1018,9 @@ closes déplacées dans test-queue-archive.md. Ces sujets sont terminés : ne pa
 contredise.
 - [x] **3D-NR toujours active, `NR3D=1` par défaut** (décision du propriétaire du 14/11, option A) : 0 dépassement de jour
   et de nuit sur les deux caméras, encore 0 en rc43 après démarrage et après reboot. `auto` et `0` restent acceptés.
-  Patch 0017 validé. Les 3895 dépassements de la .11 du 12/11 venaient d'un build antérieur à 0017 : point clos.
-- [x] **Jour / nuit méthode d'origine (`vendor`) avec `AWB_DAY_CNT=200000` par défaut** (décision du 14/11) : validé sur la .24
-  (soir sous lampe faible, nuit, aube), appliqué sur la .11 ; en rc43 les deux caméras en jour, comptes 0,4-1,0 M. IR-cut
+  Patch 0017 validé. Les 3895 dépassements d'IPCAM2 du 12/11 venaient d'un build antérieur à 0017 : point clos.
+- [x] **Jour / nuit méthode d'origine (`vendor`) avec `AWB_DAY_CNT=200000` par défaut** (décision du 14/11) : validé sur IPCAM1
+  (soir sous lampe faible, nuit, aube), appliqué sur IPCAM2 ; en rc43 les deux caméras en jour, comptes 0,4-1,0 M. IR-cut
   592 / 593 par défaut de la carte. Le dossier frontier `daynight` est **sans objet** (question tranchée par la mesure).
 - [x] **Interface web compatible busybox 1.37 (CI Ubuntu 26.04) et 1.36 (caméra) :** `json_escape` caractère par
   caractère sans `gsub`, `has_ip` de Frigate en recherche littérale, `-` en dernier dans la classe du chemin rapide.
@@ -1036,22 +1036,22 @@ contredise.
 - [x] **Mise à jour web** (UPD-01 partie a) : rc41 -> rc42 -> rc43 par la page sur les deux caméras, config et clé SSH
   conservées.
 
-### Trouvailles du 14/11 après-midi sur la .11 (build `overclock` 4f43f3e ; détail dans test-queue.md)
-- [x] **WIFI-STALL-01 : cause trouvée — `ampdu_tx=0` décidé pour la .11 (14/11 14:42), appliqué à chaud + `WIFI_AMPDU_TX=0` dans son boot.conf ; le réglage de démarrage est sur `main` (défaut 0 pour toutes les caméras, voir la section 4).** `ampdu_tx=0` (patch 0023) → **0 blocage en 8 min** (max 0,2 s) ; retour à `Y` → 6
+### Trouvailles du 14/11 après-midi sur IPCAM2 (build `overclock` 4f43f3e ; détail dans test-queue.md)
+- [x] **WIFI-STALL-01 : cause trouvée — `ampdu_tx=0` décidé pour IPCAM2 (14/11 14:42), appliqué à chaud + `WIFI_AMPDU_TX=0` dans son boot.conf ; le réglage de démarrage est sur `main` (défaut 0 pour toutes les caméras, voir la section 4).** `ampdu_tx=0` (patch 0023) → **0 blocage en 8 min** (max 0,2 s) ; retour à `Y` → 6
   blocages en 5,7 min (jusqu'à 4,8 s). Les sessions BlockAck d'émission de la caméra sont la cause. **À décider par le
   propriétaire :** `ampdu_tx=0` par défaut : décidé et écrit (section 4, `config/boot.conf.dist`).
-- [x] **OVERCLOCK-01 : abandonné (décision du propriétaire du 14/11 14:52, « aucun gain réel = inutile ») ; campagne arrêtée sur la .11 (480 MHz, `OVERCLOCK_AUTO=0`). Ne pas reprendre sans un gain mesuré.** Constat : le cœur ARM n'est pas accéléré. SYSCTRL 0x08 règle le domaine vclk / ASIC (120 → 127,5 MHz) ; la
-  PLL CPU (0x04 = 0x410013C8 = 400 MHz) ne bouge pas : boucle CPU identique à la .24, encodeur -1 %. La campagne augmente
+- [x] **OVERCLOCK-01 : abandonné (décision du propriétaire du 14/11 14:52, « aucun gain réel = inutile ») ; campagne arrêtée sur IPCAM2 (480 MHz, `OVERCLOCK_AUTO=0`). Ne pas reprendre sans un gain mesuré.** Constat : le cœur ARM n'est pas accéléré. SYSCTRL 0x08 règle le domaine vclk / ASIC (120 → 127,5 MHz) ; la
+  PLL CPU (0x04 = 0x410013C8 = 400 MHz) ne bouge pas : boucle CPU identique à IPCAM1, encodeur -1 %. La campagne augmente
   le risque côté périphériques sans gain mesuré, et `bogomips_now` ne peut rien voir (étalonné avant l'initcall). À revoir
   avant de poursuivre : nommer correctement la PLL dans 0001 et `overclock-step`, mesurer un vrai gain (enc_ms, ISP) ou
   étudier la PLL CPU (0x04) avec le code d'origine.
-- [ ] **Balance des blancs de la .11 : cause trouvée (14/11 13:53 UTC).** Même avec notre boucle coupée (`awb.off`), l'AWB
+- [ ] **Balance des blancs d'IPCAM2 : cause trouvée (14/11 13:53 UTC).** Même avec notre boucle coupée (`awb.off`), l'AWB
   interne de l'ISP saute de région d'illuminant toutes les ~2 s (9, 7, 6, 4, 3, 2, 1) : éclairage mixte à la frontière de
-  deux températures de couleur ; la .24 reste sur la région 0. Notre boucle ne faisait que poursuivre ces sauts. À faire :
+  deux températures de couleur ; IPCAM1 reste sur la région 0. Notre boucle ne faisait que poursuivre ces sauts. À faire :
   hystérésis ou ralentissement de l'AWB de l'ISP (vitesse / plage stable / poids des régions, fichier de tuning ou
   `AK_ISP_SET_AWB`), ou figer l'AWB de l'ISP une fois stable et laisser notre boucle corriger finement. Vérifier d'abord
-  la .11 avec AWB-03.
-- [x] **AWB-03 (14/11, e0e2672) : attente 2 s après un changement, moyenne sur 2 s, demi-pas. Essayé sur la .11 (binaire en RAM) : 2 fois moins de changements de gains (14,4 / min contre 30), gains 4 à 8 fois plus stables une fois convergé. Peut partir dans la prochaine rc ; le reste du pompage vient de l'AWB de l'ISP (point ci-dessus).** Constat d'origine — **AWB-02 : la boucle oscille encore sur la .11** (erreur u/v qui change de signe presque à chaque mesure, gains
+  IPCAM2 avec AWB-03.
+- [x] **AWB-03 (14/11, e0e2672) : attente 2 s après un changement, moyenne sur 2 s, demi-pas. Essayé sur IPCAM2 (binaire en RAM) : 2 fois moins de changements de gains (14,4 / min contre 30), gains 4 à 8 fois plus stables une fois convergé. Peut partir dans la prochaine rc ; le reste du pompage vient de l'AWB de l'ISP (point ci-dessus).** Constat d'origine — **AWB-02 : la boucle oscille encore sur IPCAM2** (erreur u/v qui change de signe presque à chaque mesure, gains
   modifiés 20 fois en 40 s) : pas proportionnel trop fort pour le retard d'une mesure de l'ISP ; diviser le pas ou
   n'agir qu'une mesure sur deux, puis revérifier.
 - [x] **MQTT / Home Assistant mis à niveau (`[mqtt]`, 14/11) — à valider sur caméra (`MQTT-HA-01` dans `test-queue.md`) :**

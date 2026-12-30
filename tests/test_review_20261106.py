@@ -57,7 +57,8 @@ class OneUbootEnvironmentWriter(unittest.TestCase):
                 writers.add(rel)
         writers.discard('v3/install/envtool.c')                         # the tool itself
         self.assertEqual(writers, {'v3/install/stock-hook.sh'})
-        self.assertIn('The one sanctioned exception', text('AGENTS.md'))
+        if (ROOT / 'AGENTS.md').exists():
+            self.assertIn('The one sanctioned exception', text('AGENTS.md'))
 
 
 if __name__ == '__main__':

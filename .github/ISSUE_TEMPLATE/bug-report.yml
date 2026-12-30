@@ -13,7 +13,19 @@ body:
     attributes:
       label: Firmware version
       description: Shown on the Information page (or VERSION on the SD card).
-      placeholder: "3.2.2 (flash) or 3.2.2 (SD trial)"
+      placeholder: "3.6.1 (flash) or 3.6.1 (SD trial)"
+    validations:
+      required: true
+  - type: dropdown
+    id: flash_layout
+    attributes:
+      label: Flash layout
+      description: Check `/proc/mtd` (or Information page).
+      options:
+        - "F6 (single stack, 36 KiB cfga/cfgb)"
+        - "F7 A/B (stack_a / stack_b, 64 KiB cfga/cfgb)"
+        - "SD trial mode"
+        - "Unknown"
     validations:
       required: true
   - type: input

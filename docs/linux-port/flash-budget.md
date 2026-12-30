@@ -76,7 +76,7 @@ The gates that run it or repeat its limits:
 ## Rules that stay
 
 - Nothing is written to `boot`, `mac` or `env`; the U-Boot environment is never written by the 3.0 system (the one
-  sanctioned exception is described in [AGENTS.md](../../AGENTS.md), the first-install hook).
+  sanctioned exception is described in the maintainer notes, the first-install hook).
 - A kernel that does not fit is refused before flashing: a kernel that fails to boot cannot be recovered from Linux,
   because U-Boot always loads `mtd1` (see AGENTS.md, "Unattended recovery").
 - A/B slots do not fit in 8 MiB with two roots: updates are single-slot, staged from the SD card, with the reset-button

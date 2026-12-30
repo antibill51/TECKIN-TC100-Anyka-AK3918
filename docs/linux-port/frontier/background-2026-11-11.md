@@ -11,7 +11,7 @@ nouvelle ligne comparée à l'ancienne dans busybox ash ; deux mutations volonta
 | C3 — `health-snapshot.sh` : un `$(probe_service_fast …)` par service | **Plausible, non corrigé** | `probe_service_fast` est dans `scripts/health-probe.sh`, non montré au modèle ; à reprendre en variable avec un test (−11 forks toutes les 5 min, soit ~2 par minute). |
 | C4 — `collect_slow_health_metrics` (MQTT) : au moins 27 forks par cycle | **Plausible, non corrigé** | Période du cycle non montrée. Les rafales ont vu 12 à 19 processus du pont MQTT en 136 s. À reprendre avec un test de la charge utile MQTT. |
 | C6 — 35 à 50 forks par minute hors extraits | **Accepté** | `net-guard.sh`, la boucle du pont MQTT, `cfg-persist`, `reboot-tracker.sh` n'étaient pas dans le dossier. La mesure H1 (retirer un job 10 min) les attribuera. |
-| C7 — coût d'un fork | **Supposé, à mesurer** | La boucle `busybox true` × 200 proposée est lecture seule et sans effet ; à lancer sur la .11. |
+| C7 — coût d'un fork | **Supposé, à mesurer** | La boucle `busybox true` × 200 proposée est lecture seule et sans effet ; à lancer sur IPCAM2. |
 
 Gain attendu de ce qui est corrigé : environ −13 à −14 forks par minute sur 78 à 100 (15 %), soit peut-être 0,3 à
 0,6 point de CPU. À vérifier par la même capture de 2 h après installation (`processes` par minute).

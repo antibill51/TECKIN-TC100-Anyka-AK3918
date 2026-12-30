@@ -1,6 +1,6 @@
 # Day watch of 2026-11-25, both cameras on 3.0.2-rc4 (tester)
 
-IPCAM1 = the camera named .24 in the test queue, IPCAM2 = the .11. Both on 3.0.2-rc4 since 09:04 (IPCAM2) and
+IPCAM1 = the camera named IPCAM1 in the test queue, IPCAM2 = IPCAM2. Both on 3.0.2-rc4 since 09:04 (IPCAM2) and
 09:10 (IPCAM1), no SD card, no reboot since. One reading every 5 minutes from `/tmp/watch.sh` (kept in RAM, lost
 at a reboot) plus the last line of `/tmp/logs/daynight.log`. Times are UTC on the camera (Paris = UTC+1).
 Rows below are every 30 minutes; the full 5-minute series is in the tester's session notes, nothing in it differs.

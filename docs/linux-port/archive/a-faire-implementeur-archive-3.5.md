@@ -39,13 +39,13 @@
 - **3.5.0 = rc13 + `NETGUARD-REPROBE5`** : VERSION `3.5.0`, section CHANGELOG `[3.5.0]`, notes de version
   (`v3/install/RELEASE-NOTES.md`, bandeau « pré-version » retiré, liens vers `main`), README (version actuelle 3.5.0).
   `main` avancé sur `DEV` (avance rapide, `DEV` gardée), tag `v3.5.0` : la CI publie la release avec le paquet non
-  signé, puis signature par `scripts/sign-release.sh v3.5.0` sur le Mac du propriétaire.
+  signé, puis signature par `scripts/sign-release.sh v3.5.0` sur le ordinateur du propriétaire.
 
 ## Relais du 12/12 à 14 h 15 (à lire en premier)
 
 - **Accord du propriétaire (13 h 57) : « Oui pour tout, flash IPCAM2 sans sd ».**
 - **IPCAM2 flashée en 3.5.0-rc13 signée, sans carte** : avant, son de démarrage coupé (`BOOT_SOUND=0`, sauvé) et
-  copie complète des 9 partitions de sa flash sur le Mac du propriétaire (le seul chemin de retour sans carte). Paquet
+  copie complète des 9 partitions de sa flash sur le ordinateur du propriétaire (le seul chemin de retour sans carte). Paquet
   en RAM (`/tmp/rc13`), `check` ok signé `b0b2065e`, `UPDATE66_NOBACKUP=1 update66.sh apply`. Réglages conservés.
   Recette 44/0/50, 5/5 redémarrages silencieux, TLS 1.3, flux H.265 1080p 25 i/s + son. Les deux caméras sont en rc13.
 - **Wi-Fi : la réinitialisation de la puce passe à 5 min** (`NETGUARD-REPROBE5`, `scripts/net-guard.sh`, réglage
@@ -86,7 +86,7 @@
 
 - **rc11** (= rc10 + Flotte : champ mot de passe vide = celui de la caméra, décision du propriétaire : même mot de
   passe partout) : validée sur IPCAM1, SD (43/0/51, 5/5) et flash (43/0/51, 5/5).
-- **Le propriétaire demande de ne plus enchaîner les redémarrages d'IPCAM1 : ils stressent son chien.** Plus de série
+- **Le propriétaire demande de ne plus enchaîner les redémarrages d'IPCAM1.** Plus de série
   de redémarrages sans lui demander.
 - Tests de bout en bout faits sans le propriétaire (détail dans l'entrée RC11 de `test-queue.md`) : S3 (image, clip,
   time-lapse, sauvegarde) avec signature vérifiée, push ONVIF, WireGuard avec la vraie `.conf` du téléphone, zones et
@@ -119,7 +119,7 @@
 - **État laissé sur IPCAM1 :** rc10 en flash ; comme la rc8 (WireGuard sans pair, Flotte, alertes de sécurité, filtre
   de mouvement, horaires avec la ligne de 21 h 27) ; sauvegarde hors site éteinte ; sirène Absent éteinte ; zones vides.
   La carte SD garde `tc100test/c66.img.rc10-trial` (renommée : la caméra démarre sur le flash).
-- Paquets : `~/Downloads/tc100-fix/rc10-final` (`-update-signed.tar`, `sd/`). `rc10/` est périmé.
+- Paquets : `<dossier du propriétaire>/rc10-final` (`-update-signed.tar`, `sd/`). `rc10/` est périmé.
 
 **À faire (dans l'ordre) :**
 1. Proposer au propriétaire **IPCAM2 en flash direct** avec la rc10 signée (réglages gardés), puis recette et
@@ -154,14 +154,14 @@
   filtre de mouvement actif (détection toujours éteinte, réglage du propriétaire) ; horaires actifs avec une ligne
   quotidienne « présent » à 21 h 27 (profil Présent = état actuel : pas de mode privé, détection éteinte, enregistrement
   et notifications actifs) ; envoi S3 éteint (pas de bucket) ; certificat HTTPS d'origine.
-- Paquets : `~/Downloads/tc100-fix/rc8` (`-update-signed.tar`, `sd/`) ; rc7 dans `rc7` (remplacée).
+- Paquets : `<dossier du propriétaire>/rc8` (`-update-signed.tar`, `sd/`) ; rc7 dans `rc7` (remplacée).
 
 **À faire (dans l'ordre) :**
 1. **10/12 11 h 03 : relevé du matin de la rc8** sur IPCAM1 (tâche planifiée « rc8 reading on IPCAM1 (flash) »,
    qui écrit dans l'entrée RC8). Si propre : proposer au propriétaire **IPCAM2 en flash direct** avec la rc8 signée
    (IPCAM2 n'a pas de carte SD ; réglages gardés) ; sinon corriger et faire la rc suivante (même cycle SD puis flash).
 2. **Tests du propriétaire** (rien de cela ne peut se faire sans lui ou son matériel) : WireGuard avec son téléphone et
-   depuis l'extérieur ; un vrai MinIO (Docker sur le Synology) ; événements ONVIF dans Home Assistant ou un NVR ;
+   depuis l'extérieur ; un vrai MinIO (Docker sur un NAS) ; événements ONVIF dans Home Assistant ou un NVR ;
    action groupée de la Flotte vers IPCAM2 avec son mot de passe ; filtre de mouvement en vrai (lumière, phares, passage) ;
    alertes de sécurité vers Telegram/Ntfy s'il en configure un.
 3. **Release `v3.5.0`** une fois les deux caméras validées : `DEV` -> `main` en avance rapide, tag signé.
@@ -170,7 +170,7 @@
    pas de notification ONVIF « push » (WS-BaseNotification) ; le tunnel attend l'heure (jusqu'à 10 min) après un
    démarrage sans NTP ; la 3.4.0 d'IPCAM2 ignore `TC100_FETCH_USER` (normal : arrivé en 3.5).
 5. Actions du propriétaire toujours en attente : `push-tags.sh`, demande au Support GitHub, recloner sur le Mac ; il peut
-   supprimer `~/Downloads/tc100-fix/wgtest` (sources et scripts de test, plus utiles).
+   supprimer `<dossier du propriétaire>/wgtest` (sources et scripts de test, plus utiles).
 
 **Décisions du propriétaire, 09/12 vers 18 h (réponses aux questions du relais) :**
 - **Pistes P36-01/02/03/06 : elles sortent dans la 3.5.0, éteintes par défaut** (testées sur caméra avec les rc).
@@ -183,7 +183,7 @@
 - **Publication : release `v3.5.0` directe** (signée) une fois les deux caméras validées ; pas de pré-release publique.
 - **Historique git réécrit le 09/12** (adresses réelles, utilisateur MQTT, SSID dérivé d'une MAC) : voir `AGENTS.md`.
   **Tout clone antérieur est périmé : le supprimer et recloner, ne jamais pousser depuis un ancien clone.** Tags `v3*` :
-  le propriétaire les pousse (`~/Downloads/tc100-fix/history-rewrite/push-tags.sh`) ; refs de pull requests : demande
+  le propriétaire les pousse (`<dossier du propriétaire>/history-rewrite/push-tags.sh`) ; refs de pull requests : demande
   au Support GitHub par le propriétaire.
 
 **Branches (09/12 23 h) :** `DEV` contient tout `main` (dernier `[dev-merge]` : `[crond-dup]`) ; `DEV` = `3.5.0-rc8`, CI
@@ -212,7 +212,7 @@ P36-04 (événements ONVIF Motion natifs dans `tc100-onvifd` : code réseau, rel
 bord « flotte » mDNS), P36-07 (envoi S3/MinIO, signature AWS SigV4 dans `tc100-fetch` : relecture obligatoire).
 AU-41 reste « plus tard ». WireGuard : rien dans le code avant l'essai de 24 h de la 6.18.
 
-**Essais caméra en attente (propriétaire) :** 24 h de la rc6 sur IPCAM1 ; la .11 en rc6 (il faut une carte microSD) ;
+**Essais caméra en attente (propriétaire) :** 24 h de la rc6 sur IPCAM1 ; IPCAM2 en rc6 (il faut une carte microSD) ;
 `recette.sh` ; puis les entrées `to test` (P36-01/02/03/06, `RTSP-QBUF`, `TAR-HARDEN`, `UPDATE-INSTALLCARD`,
 `SIGN-RELEASE`, `MQTT5-01`, `CLIP-01`, `QR-01`...).
 
@@ -258,7 +258,7 @@ changement.
     (4.1.2 + TF-PSA-Crypto, configuration réduite vérifiée à la construction), `mbedtls` de Buildroot, `curl`, `libcurl`
     et `FETCH_CURL` retirés, `stack.sqfs` mesuré (mbedtls4.md section 9).
   - [ ] Caméra : `MBEDTLS4-HTTPS`, `-WHEP`, `-FETCH`, `-RAM`, puis l'essai d'une nuit (test-queue.md), carte SD d'abord.
-    **08/12 (.24, rc2 et rc3, carte puis flash) :** HTTPS conforme (ChaCha20-Poly1305 + X25519, reprise de session,
+    **08/12 (IPCAM1, rc2 et rc3, carte puis flash) :** HTTPS conforme (ChaCha20-Poly1305 + X25519, reprise de session,
     certificat gardé, `tc100net`) ; FETCH conforme (GitHub, refus exit 60) ; RAM partielle (httpsd 910 Ko) ; restent
     les navigateurs, WHEP, la mesure sous charge et la nuit. **09/12 :** rien de plus (à confirmer : `MBEDTLS4-WHEP`, `MBEDTLS4-RAM`, `to test`).
 - [ ] **R3. Fonctions sans noyau (en parallèle de R1-R2, un chantier par fonction) :**
@@ -317,7 +317,7 @@ changement.
   IPCAM1, puis IPCAM2 (sans carte SD : flash seul). Règle du propriétaire : chaque rc sur IPCAM1, SD puis flash,
   consignation et corrections à chaque étape, jusqu'à une rc stable. Pour enchaîner des redémarrages en test :
   `boot-guard clear` avant chacun, sinon le 4e démarre en mode sans échec (voulu).
-- [x] **R4b. (fait `ee90511f`, vérifié le 08/12 en essai SD de la rc3 sur la .24 : MQTT connecté depuis la carte, `SD-BOOT-RC3`) Correctif avant la rc2 : SD-BUSYBOX (trouvé le 08/12 sur la .24 en essai SD de la rc1 ; détail et
+- [x] **R4b. (fait `ee90511f`, vérifié le 08/12 en essai SD de la rc3 sur IPCAM1 : MQTT connecté depuis la carte, `SD-BOOT-RC3`) Correctif avant la rc2 : SD-BUSYBOX (trouvé le 08/12 sur IPCAM1 en essai SD de la rc1 ; détail et
   preuves : test-queue.md `SD-BUSYBOX`).** En mode carte, `/mnt/bin/busybox` est le busybox uClibc de l'ère 2.x (celui
   dont le firmware d'origine a besoin pour lancer l'installation depuis la carte) ; le système 3.x n'a que le chargeur
   musl, donc ce fichier ne s'exécute pas (`not found`). En flash, `/mnt/bin/busybox` est un lien vers `/bin/busybox`
@@ -337,7 +337,7 @@ changement.
     firmware d'origine (`stock-hook.sh`, `wifitest/`, `hwcheck.sh`, `inventory.sh`) gardent le busybox de la carte, et
     `bin/busybox` reste dans le paquet SD.
   - **Crontab déjà enregistrée :** une crontab écrite en flash contient `/mnt/bin/busybox run-parts` (c'est le cas des
-    réglages copiés sur la carte de la .24 le 08/12) : au démarrage, réécrire ces lignes en `/bin/busybox` (migration
+    réglages copiés sur la carte d'IPCAM1 le 08/12) : au démarrage, réécrire ces lignes en `/bin/busybox` (migration
     idempotente, `migrations.log`), en flash comme en carte.
   - **Tests à ajouter :** un test hôte qui interdit `/mnt/bin/busybox` dans les scripts 3.x hors liste blanche du
     firmware d'origine ; `get_busybox_bin` avec un `/mnt/bin/busybox` non exécutable ; la migration de la crontab ;
@@ -347,16 +347,16 @@ changement.
     l'initramfs de la 3.2.2 ni celui de la 3.4.0 ne l'ont, et leurs paquets SD portent le même `bin/busybox` uClibc) :
     le mode carte de toutes les versions publiées depuis est probablement touché. À noter dans `known-issues.md` (mode
     carte seulement, la flash n'est pas touchée) et dans les notes de la 3.5.0.
-  - **Essai après correctif :** refaire `SD-BOOT-RC1` sur la .24 (carte déjà prête : remplacer les fichiers du paquet,
+  - **Essai après correctif :** refaire `SD-BOOT-RC1` sur IPCAM1 (carte déjà prête : remplacer les fichiers du paquet,
     garder `config/`), avec MQTT / Home Assistant, Telegram, l'heure (*Système* -> synchroniser), une tâche périodique.
 
 - [x] **R4c. (fait le 08/12 sur `DEV`, `[sign-release]` ; les paquets rc2 à rc6 ont été signés par `b0b2065e` et installés par la mise à jour web, mais l'essai réel de `sign-release.sh` sur une release publiée attend le tag v3.5.0 (à confirmer : `SIGN-RELEASE`, `to test`) ; commande
   `sh scripts/sign-release.sh v3.5.0-rc2`, détail dans [upgrade-3.2/sign.md](../upgrade-3.2/sign.md) étape 3) Signature des
   releases en une commande (demande du propriétaire du 08/12 : « il faut que cela soit simple
   sinon c'est trop lourd comme process »).** Aujourd'hui la CI publie `tc100-<version>-update.tar` **non signé** (elle ne
-  signe jamais : la clé privée ne quitte pas le Mac du propriétaire, à garder). Or la mise à jour en un clic (`OTA-01`)
+  signe jamais : la clé privée ne quitte pas le ordinateur du propriétaire, à garder). Or la mise à jour en un clic (`OTA-01`)
   télécharge exactement cet asset et **refuse un paquet non signé** ; l'envoi manuel aussi quand `UPDATE_REQUIRE_SIG=1`
-  (défaut actuel). Constaté le 08/12 : le paquet rc1 de la CI refusé par la .24 avant toute écriture.
+  (défaut actuel). Constaté le 08/12 : le paquet rc1 de la CI refusé par IPCAM1 avant toute écriture.
   - **Une commande sur le Mac, après la publication par la CI :** `scripts/sign-release.sh v3.5.0` (ou
     `sign_update.py release v3.5.0`) qui : télécharge l'asset et `SHA256SUMS.txt` de la release (`gh release download`) ;
     vérifie le SHA-256 du tar contre celui publié par la CI ; signe avec la clé (chemin par défaut `~/.tc100-keys/`,
@@ -374,16 +374,16 @@ changement.
     publier une mise à jour acceptée par toutes les caméras : c'est ce que la signature doit empêcher).
   - **Tests :** test hôte du script avec un faux `gh` (asset absent, SHA-256 différent, déjà signé, clé absente) ;
     `update-check.sh` avec et sans l'asset canonique ; `test-queue.md` entrée `SIGN-RELEASE` (essai réel sur la
-    rc2 : une commande, puis la .24 accepte le paquet par la page web et par le bouton en un clic).
+    rc2 : une commande, puis IPCAM1 accepte le paquet par la page web et par le bouton en un clic).
 
-- [ ] **Suites des essais du 08/12 sur la .24 (session de test ; détail : test-queue.md `SD-BOOT-RC1`, `SD-BUSYBOX`,
-  `FLASH-RC2`, `SD-BOOT-RC3`, `FLASH-RC3`).** État au 08/12 16:00 : la .24 tourne en **3.5.0-rc3 depuis la flash**
+- [ ] **Suites des essais du 08/12 sur IPCAM1 (session de test ; détail : test-queue.md `SD-BOOT-RC1`, `SD-BUSYBOX`,
+  `FLASH-RC2`, `SD-BOOT-RC3`, `FLASH-RC3`).** État au 08/12 16:00 : IPCAM1 tourne en **3.5.0-rc3 depuis la flash**
   (mise à jour web 15:31, paquet signé `b0b2065e`, réglages gardés, MQTT 5 connecté, recette 26 PASS / 1 FAIL).
   - [x] SD-BUSYBOX corrigé (R4b, `ee90511f`) et R4c fait (`549664bd`). `SD-BOOT` refait le 08/12 en mode carte avec la
-    **rc3** sur la .24 (`SD-BOOT-RC3`) : MQTT connecté depuis la carte. Restent Telegram (non configuré sur la .24),
-    la synchronisation de l'heure par la page et une tâche cron (aucune tâche sur la .24) : sur une caméra qui les a.
+    **rc3** sur IPCAM1 (`SD-BOOT-RC3`) : MQTT connecté depuis la carte. Restent Telegram (non configuré sur IPCAM1),
+    la synchronisation de l'heure par la page et une tâche cron (aucune tâche sur IPCAM1) : sur une caméra qui les a.
   - [x] **(fait `468ee47d` / `99557a78` sur `main`, dans `DEV` par `73d4136d` ; à vérifier à la prochaine mise à jour de
-    la .24, carte d'installation en place, sans montage à la main : `UPDATE-INSTALLCARD`) Mise à jour web avec la carte d'installation en place : pas de sauvegarde possible.** En flash, une carte qui
+    IPCAM1, carte d'installation en place, sans montage à la main : `UPDATE-INSTALLCARD`) Mise à jour web avec la carte d'installation en place : pas de sauvegarde possible.** En flash, une carte qui
     porte `wifitest/` à sa racine n'est pas montée (`sd-diag` : « Boot or install card ... not used for
     recordings ») ; or `update66.sh apply` ne sauvegarde les partitions que sur `/mnt/sd` monté : sans action manuelle
     (le 08/12, montage à la main pour les sauvegardes), l'utilisateur qui a gardé sa carte d'essai se voit demander une
@@ -413,12 +413,12 @@ changement.
     reste le test navigateur (test-queue `PWA-01`).
   - [x] **`tests/camera/recette.sh` preflight (fait, `[pwa-auth]`) :** affiche « card: mounted on /mnt/sd » alors que `/mnt/sd` est le tmpfs
     de remplacement (carte démontée) : tester la ligne vfat (`' /mnt/sd vfat '`). Outil de test seulement.
-  - [x] **Essais faits le 08/12 sur la .24 en rc2 flash** (test-queue `FLASH-RC2`, `MBEDTLS4-*`, `PWA-01`) : recette
+  - [x] **Essais faits le 08/12 sur IPCAM1 en rc2 flash** (test-queue `FLASH-RC2`, `MBEDTLS4-*`, `PWA-01`) : recette
     27 PASS / 0 FAIL ; HTTPS Mbed TLS 4 conforme (ChaCha20-Poly1305 + X25519, reprise de session, certificat gardé) ;
     `tc100-fetch` vers GitHub et refus des mauvais certificats (exit 60) conformes. **Restent pour le propriétaire
     (navigateur ou présence) :** I18N-6, PWA-01 (après PWA-AUTH), OTA-01 (avec une release signée), WHEP, CLIP-01,
     QR-01, APITOKEN-01, TIMELAPSE-01, FAILOVER-01, AIVISION-01, SCRYPTED-01, la nuit et les 24 h.
-  - [x] **(correctif le 08/12 sur `DEV`, `[cma-irq]`, à tester : `CMA-FRAG-FIX`) CMA-FRAG (trouvé le 08/12, rc3 en essai SD sur la .24, test-queue `SD-BOOT-RC3`) : le serveur vidéo ne
+  - [x] **(correctif le 08/12 sur `DEV`, `[cma-irq]`, à tester : `CMA-FRAG-FIX`) CMA-FRAG (trouvé le 08/12, rc3 en essai SD sur IPCAM1, test-queue `SD-BOOT-RC3`) : le serveur vidéo ne
     redémarre pas toujours.** **Fait :** `reqbufs_retry()` dans `tc100_rtsp.c` : sur `ENOMEM`, compactage
     (`/proc/sys/vm/compact_memory`), puis à partir du 2e essai `sync` + `drop_caches=1`, attentes 1, 2, 3 s, au plus
     3 nouveaux essais (`RTSP_REQBUFS_RETRY=0..10`, `0` = comportement rc3) ; `EBUSY` (autre instance) n'est pas
@@ -444,20 +444,20 @@ changement.
   - [x] **CMA-FRAG, précision (prise en compte dans le correctif : `drop_caches` au 2e essai vise le cache de pages de la carte) :** en flash (rc3, même jour) `stream-cycles` 20/20 et `cma_alloc_fail 0` ; les échecs
     n'ont été vus qu'en mode carte (rc3 SD : 4/20). Chercher ce que le mode carte change (cache de pages du FAT de la
     carte, `/mnt` sur `mmcblk0p1`, mémoire libre) avant de corriger.
-  - [ ] **Carte de la .24 :** nettoyée le 08/12 à midi ; depuis l'essai SD de la rc3 elle porte de nouveau le paquet
+  - [ ] **Carte d'IPCAM1 :** nettoyée le 08/12 à midi ; depuis l'essai SD de la rc3 elle porte de nouveau le paquet
     (`wifitest/`, démarrage coupé : `tc100test/c66.img.rc3-trial`), la copie des réglages, les mises à jour du jour et
     les sauvegardes de la flash : carte d'installation, donc pas d'enregistrement dessus. À nettoyer de nouveau quand
     les essais de rc seront finis (demande du propriétaire).
 
 - [x] **R4d. MQTT 5 (demande du propriétaire du 08/12 : « essentiel ») — fait sur `DEV` (`[mqtt5]`), à tester :
-  `MQTT5-01`. Vu le 08/12 sur la .24 (rc3, carte puis flash) : protocole 5 négocié avec le broker du propriétaire
+  `MQTT5-01`. Vu le 08/12 sur IPCAM1 (rc3, carte puis flash) : protocole 5 négocié avec le broker du propriétaire
   (`tc100-mqttd.proto` = 5), publications ok ; entités Home Assistant à regarder par le propriétaire.** `tc100-mqttd` parle MQTT 5 et 3.1.1, `MQTT_PROTOCOL=auto` par défaut (MQTT 5, repli immédiat sur
   3.1.1), codes 134/135 dans la page ; vérifié contre Mosquitto 2 / 1.4 et NanoMQ (`tests/docker/mqtt5-brokers.sh`).
 
 - [ ] **Audit de `DEV` du 08/12 (demande du propriétaire ; `main` intact, `DEV` le remplacera sur son ordre) :
   [audit-dev-2026-12-08.md](audit-dev-2026-12-08.md).** Verdict : le code ajouté est soigné, aucun défaut exploitable
   dans le nouveau code réseau ; ce qui manque, c'est la validation sur caméra. **Bloquant pour 3.5.0 :** DA-01 essai
-  du correctif CMA-FRAG (rc4, SD puis flash) ; DA-02 file `to test` (89 entrées), 3.5.0 jamais lancée sur la .11 ;
+  du correctif CMA-FRAG (rc4, SD puis flash) ; DA-02 file `to test` (89 entrées), 3.5.0 jamais lancée sur IPCAM2 ;
   DA-03 noyau 6.18 jamais démarré sur une caméra ; DA-04 signature jamais faite sur une vraie release (publier une rc
   en pré-version ; décision du 09/12 : pas de pré-release, voir plus bas) ; DA-05 essai de 24 h et une nuit ; DA-06 adresse réelle retirée (fait dans le commit de l'audit).
   **À corriger — fait le 08/12 :** DA-07 README, DA-08 fuzz de `quirc` (il a trouvé un défaut de `perspective_map()`,
@@ -467,10 +467,10 @@ changement.
   pas de `binfmt_misc` ARM sur l'hôte) ; à essayer sur caméra avec la rc4 : `AUDIT-DEV-FIXES` de test-queue.md.
   **Reste bloquant :** DA-01 à DA-05. **Avancement du 08/12 au soir (rc4, IPCAM1) :** essai SD 27/0/49 puis flash
   signé 27/0/49, réglages conservés (`SD-BOOT-RC4`, `FLASH-RC4`) ; DA-01 en partie (20/20 en SD, mais aucun échec CMA
-  ne s'est produit : la nouvelle tentative n'a pas encore servi) ; DA-02 : la .11 n'a pas de carte microSD, essai SD
-  dès qu'une carte y est mise ; DA-05 : la .24 reste en rc4 sur flash pour la nuit et les 24 h. Trouvé et corrigé :
+  ne s'est produit : la nouvelle tentative n'a pas encore servi) ; DA-02 : IPCAM2 n'a pas de carte microSD, essai SD
+  dès qu'une carte y est mise ; DA-05 : IPCAM1 reste en rc4 sur flash pour la nuit et les 24 h. Trouvé et corrigé :
   HOSTNAME-SD (nom remplacé par `tc100` en mode SD), vérifié sur la caméra, pour la rc suivante.
-  **Avancement du 09/12 (rc5, rc6, IPCAM1 ; `test-queue.md` de `DEV`) :** DA-01 fait sur `DEV` (`CMA-FRAG-FIX` passé : un `-EBUSY` réel réessayé en rc6, cycle réussi) ; DA-03 démarré (6.18.67 en SD puis en flash, voir R4) ; DA-04 pas d'essai réel, décision du 09/12 (voir plus bas) ; DA-02 (la .11) et DA-05 (24 h en rc6) restent ouverts.
+  **Avancement du 09/12 (rc5, rc6, IPCAM1 ; `test-queue.md` de `DEV`) :** DA-01 fait sur `DEV` (`CMA-FRAG-FIX` passé : un `-EBUSY` réel réessayé en rc6, cycle réussi) ; DA-03 démarré (6.18.67 en SD puis en flash, voir R4) ; DA-04 pas d'essai réel, décision du 09/12 (voir plus bas) ; DA-02 (IPCAM2) et DA-05 (24 h en rc6) restent ouverts.
 - [ ] **R5. Sortie & consolidation pré-3.5.0 (en cours le 09/12 : automatisation de `recette.sh`, découpage de la CI, archivage de `test-queue.md`, documentation 3.5.0) :** trier `test-queue.md` (archiver les anciennes entrées 3.2.x–3.4.0 déjà
   validées pour garder la file centrée sur 3.5.0) ; vérifier le premier passage de la CI GitHub (cache du noyau, étape
   CVE, artefact réduit) ; dernières versions correctives au moment de la sortie (Buildroot 2025.02.x, Mbed TLS 4.1.x,
@@ -504,7 +504,7 @@ changement.
   - **Plus tard (décision du propriétaire du 09/12) :** AU-41.
 
 **Décisions du propriétaire du 09/12 :**
-- **3.5.0 finale avec le noyau 6.18 :** on attend l'essai de 24 h et la .11 en 6.18 (rc6 de `DEV`), puis `DEV` passe dans `main` avant le tag `v3.5.0`.
+- **3.5.0 finale avec le noyau 6.18 :** on attend l'essai de 24 h et IPCAM2 en 6.18 (rc6 de `DEV`), puis `DEV` passe dans `main` avant le tag `v3.5.0`.
 - **Pas de pré-release publique pour l'instant** (pas de tag rc) : DA-04, l'essai réel de `sign-release.sh`, attend le tag `v3.5.0` ou une décision ultérieure.
 - **F5 :** garder le bundle de certificats complet (item F5 fermé : décidé, rien à faire).
 - **WireGuard dans le noyau 6.18 :** à évaluer après l'essai de 24 h (module, outil `wg`, page de réglage simple, éteint par défaut, sur `DEV`, carte SD d'abord).

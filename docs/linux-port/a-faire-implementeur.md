@@ -1,28 +1,27 @@
 # Liste de l'implémenteur
 
-**État au 2026-12-26.** Ce fichier dit où en est le projet et quoi faire ensuite, rien d'autre. Le détail des cycles passés est dans
+**État au 2026-12-28.** Ce fichier dit où en est le projet et quoi faire ensuite, rien d'autre. Le détail des cycles passés est dans
 [archive/](archive/README.md).
 
 | | |
 |---|---|
-| `main` | `v3.6.0` (en attente de signature/tag par le propriétaire) |
-| `DEV` | aligné sur `v3.6.0` (`REF-01`..`REF-06`, `boot.conf`, PR #24, Dependabot #19–#23, split tests, base **F7 A/B**) |
-| IPCAM1 | `3.6.0-rc1` en flash native **F7 A/B** (`f7-trial` `3763fde3`, `active=a`, `target=stack_b`, `cfga`/`cfgb` **64 Ko**, `smoke-check.sh --full` 20/20 PASS) |
-| IPCAM2 | `3.6.0-rc1` (`stack` `mtd5`, build `DEV` `816dd2b4`, **F6**) sur Linux `6.18.67+` (`8 h+` soak, `dropped 0`, backup `mtd0..mtd8` sur Mac, `READY FOR F7`) |
-| CI locale | LXC `111` (`tc100-ci`) sur Proxmox, runner privé `tc100-lxc-111` en ligne (`build-userspace.yml` `2m10s`) |
+| `main` | **`v3.6.1`** (tagué et signé, clé `b0b2065e`, paquets F6 et F7 A/B publiés) |
+| `DEV` | aligné sur `v3.6.1` (cycle F7 A/B complet, migration sans SD, builds dual F6/F7, showcase README & étude de cas) |
+| IPCAM1 | `3.6.1-rc1` en flash native **F7 A/B** (slot `b`, `b 0 1`, `cfga`/`cfgb` **64 Ko**, soak 22 h, `MemAvailable 12 612 kB`) |
+| IPCAM2 | `3.6.1-rc1` en flash native **F7 A/B** (slot `a`, migré **sans carte SD**, soak 21 h 16, `MemAvailable 13 652 kB`) |
 
-## À faire maintenant (release `v3.6.0`)
+## Suite possible (maintenance `3.6.x`)
 
-1. **Tag & signature propriétaire :** lancer `sh scripts/sign-release.sh v3.6.0` et pousser le tag `v3.6.0`.
-2. **Après `v3.6.0` (optionnel) :** promouvoir `f7-trial` sur `DEV` et migrer `IPCAM2` en F7.
+1. **Famille `AK3918EV300` / clones :** profils `v3/board/*.conf` + `known-stock.txt` selon les inventaires reçus (ex. TS100 issue #18).
+2. **Qualité & CI :** image conteneur GHCR optionnelle pour accélérer les shards CI ; triage des alertes CodeQL de test / `monocypher.c`.
 
 Ce qui attend une caméra ou le propriétaire : [test-queue.md](test-queue.md).
 
 ## Règles du propriétaire
 
-- **Essais silencieux :** `BOOT_SOUND=0`, pas de sirène, le moins de redémarrages possible (son chien).
+- **Essais silencieux :** `BOOT_SOUND=0`, pas de sirène, le moins de redémarrages possible.
 - Chaque rc : carte SD, résultats notés, corrections, flash, résultats notés, jusqu'à une version stable.
-- IPCAM2 : flash direct, après IPCAM1, avec son accord et une copie complète de sa flash sur son Mac (pas de carte pour la sauvegarde).
+- IPCAM2 : flash direct, après IPCAM1, avec son accord et une copie complète de sa flash sur son ordinateur (pas de carte pour la sauvegarde).
 - Pas de pré-version publique. Il pousse les tags et signe (`sh scripts/sign-release.sh vX.Y.Z`).
 - Aucune adresse, aucun nom de réseau, aucun mot de passe réel dans le dépôt.
 

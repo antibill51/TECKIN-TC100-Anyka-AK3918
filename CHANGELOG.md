@@ -9,7 +9,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
-## [3.6.1-rc1] - 2026-12-27
+## [3.6.1] - 2026-12-28
+
+Validated across a **21–22 h overnight soak** on both test cameras (`IPCAM1` slot `b`, `IPCAM2` migrated without SD to slot `a`).
 
 ### Added
 - **Full F7 A/B update lifecycle and SD-less RAM migration:**
@@ -633,7 +635,7 @@ Release candidate for testing; the stable release is still 3.4.0 (see the [relea
 ## [3.4.0] - 2026-12-06
 
 ### Added / Changed
-- **Kernel patches `0031`–`0032` (validated on `.11` and `.24`):**
+- **Kernel patches `0031`–`0032` (validated on IPCAM2 and IPCAM1):**
   - `0031` (`AU-01`): fixes the AK39 I2C SDA delay bitmask (`|=` -> `&=`), restoring the hardware bus clock from ~7.3 kHz
     to **117 kHz (16× faster)** (`0x20150000 = 0x000083F0`, `0644` switch `i2c_ak39.legacy_sda_mask=1`).
   - `0032` (`AU-20`): replaces the unconditional `msleep(500)` in `isp2_module_fini()` with a bounded `ISP_UNDER_WORKING`
@@ -665,8 +667,8 @@ Release candidate for testing; the stable release is still 3.4.0 (see the [relea
 ## [3.3.0] - 2026-12-05
 
 Unified release merging the `3.2.3` stabilization/security fixes and the `DEV` (`3.3.0-dev1`) flash, kernel, and
-userspace improvements onto `main`. Tested on both reference cameras (`.11` upgraded in place with legacy `/vendor`
-loop mount; `.24` native F6 flash install) with `STACK_MAX` kept at `2,830,336` bytes (`0x2b3000`) so all existing
+userspace improvements onto `main`. Tested on both reference cameras (IPCAM2 upgraded in place with legacy `/vendor`
+loop mount; IPCAM1 native F6 flash install) with `STACK_MAX` kept at `2,830,336` bytes (`0x2b3000`) so all existing
 `3.2.x` cameras can upgrade seamlessly through the web UI.
 
 ### Added / Changed
@@ -702,7 +704,7 @@ loop mount; `.24` native F6 flash install) with `STACK_MAX` kept at `2,830,336` 
   `USERNAME`/`USERPASSWORD` when fields are omitted while keeping `RTSP_USER` in sync.
 - **Clang host-test build fix (`src/fetch/tc100_fetch.c`):** initialise `n = 0` in `resolve()` so `tests/test_fetch.py`
   builds cleanly under `-Werror -Wsometimes-uninitialized`.
-- **Privacy mode no longer halves the frame rate (W1-PRIVFILL, verified on `.11` 2026-12-05):** the bench of 2026-11-30 measured 118 ->
+- **Privacy mode no longer halves the frame rate (W1-PRIVFILL, verified on IPCAM2 2026-12-05):** the bench of 2026-11-30 measured 118 ->
   58 pictures per 5 s with privacy on (about 40 ms of CPU fill per 1080p picture). The black is now one full-frame
   mask per channel in the ISP; the CPU paints only the first pictures after the switch; the luma and white balance
   samples are frozen meanwhile. `RTSP_PRIVISP=0` (rtsp.env) keeps the CPU fill.
@@ -934,9 +936,9 @@ User-facing summary in `v3/install/RELEASE-NOTES.md`.
 - **`tc100-httpsd`:** fixed `502` responses on BusyBox CGI bare-LF headers (`f4db498b`).
 - **`v3/autorun-linux66.sh`:** restored missing `bt step_12g` boot-trace marker (`010fad6d`).
 
-### Tested (2026-11-29, IPCAM1 `.24` and IPCAM2 `.11`)
+### Tested (2026-11-29, IPCAM1 and IPCAM2
 - Safe `recette.sh` (`26 PASS / 0 FAIL` on both cameras), `NATIVE-02`, `SECRET-MODES`, and `T1-QP-BENCH` E0–E6 on both
-  cameras; `MQTT-ADMIN`, `PRES-01` HTTPS flow, and HTTPS Push-to-Talk (`upload_audio.cgi`) on IPCAM2 (`.11`).
+  cameras; `MQTT-ADMIN`, `PRES-01` HTTPS flow, and HTTPS Push-to-Talk (`upload_audio.cgi`) on IPCAM2.
 
 ## [3.2.1] - 2026-11-28 (main: `upgrade-3.2` and `upgrade-3.2.1` merged)
 
@@ -949,7 +951,7 @@ in `v3/install/RELEASE-NOTES.md`.
 - **Repository cleanup & README update (2026-11-28):** removed obsolete unreferenced Bulma fixture
   (`tests/fixtures/bulma-classes-used.txt`), refreshed `docs/known-issues.md`, updated `README.md` and guides.
 - **ETSI EN 303 645 hardening & release signing (`[up321-sec]`):**
-  - Added owner Ed25519 public key `v3/install/update-keys/b0b2065e.pub` (verified on both IPCAM1 `.24` and IPCAM2 `.11`).
+  - Added owner Ed25519 public key `v3/install/update-keys/b0b2065e.pub` (verified on both IPCAM1 and IPCAM2.
   - `wizard.cgi` (`SEC-8`): exposes `default_password`, blocks literal `pass`, and requires a new password while the
     default `pass` is still active.
   - `factory_reset` (`ETSI 5.11`, POST + CSRF in `action.cgi` / `system.sh` + *Settings → Update & backup* card): wipes
@@ -1305,13 +1307,13 @@ Final Release 3.0.0 — Proven & fully tested 100% free firmware:
 
 ## [3.0.1-rc36] - 2026-11-07
 
-Fast SD installation and documentation polish after validating `3.0.1-rc35` on both cameras (`.11` IPCAMERA2 and `.24` IPCAMERA1):
+Fast SD installation and documentation polish after validating `3.0.1-rc35` on both cameras (IPCAMERA2 and IPCAMERA1:
 - **Fast SD-to-flash installation (`[fast-install]`, `v3/install/install66.sh`)**: when `restore-stock.sh --check` confirms that the verified 8 MiB stock flash image (`tc100-3/backup/flash-stock.bin` + `.md5`, matching this camera's U-Boot and MAC sectors) is already on the SD card from step 1, `install66.sh` skips the redundant 5.7 MiB per-partition SPI read-back backup (`-b $K/backup`) before writing `vendor`, `stack`, `kernel`, and `initrd` (saving ~1.5 min during installation; `INSTALL66_FORCE_PART_BACKUP=1` forces the per-partition read-back, and manual installs without `flash-stock.bin` still save each partition).
 - **100% free architecture documentation & credits (`CREDITS.md`, `docs/linux-port/README.md`, `v3/install/RELEASE-NOTES.md`)**: updated to reflect the `musl` + `freeenc.h` (`src/h265enc/freeenc.h`) architecture with zero proprietary `.so` libraries loaded or copied, and `MQTT_BRIDGE_IMPL=c` / `SUPERVISOR_IMPL=c` enabled by default.
 
 ## [3.0.1-rc35] - 2026-11-07
 
-Completes item #62.3 after confirming `3.0.1-rc34` stability on IPCAM2 (`.11`), following the owner's choice to lighten
+Completes item #62.3 after confirming `3.0.1-rc34` stability on IPCAM2, following the owner's choice to lighten
 the installation rather than change the flash partition table:
 - **Zero vendor libraries copied or flashed on new installs (`[novendor-install]`, item 62.3)**:
   - `v3/install/stock-hook.sh` (step 1 on the stock firmware) no longer requires or calls `collect-vendor.sh`; it only
@@ -2555,7 +2557,7 @@ The firmware runs from the camera's flash memory: the SD card becomes optional.
 - **Legacy 1.8.3 hardware result:** push-to-talk was confirmed on the preceding firmware with the patched `/mnt/bin/ak_ao_ptt` player, RTSP pause during playback and CSRF-protected uploads (`READ_FAILED` / `AUDIO_DEVICE_BUSY`). That result predates Linux 6.6 and does not close its open camera qualification (test-queue UI-13).
 
 ### Added
-- **Optional wpa_supplicant 2.11** (`WIFI_CLIENT=new` in boot.conf, default `vendor`). The vendor Wi-Fi client is Realtek's patched 0.8.x from 2013, older than the KRACK fixes. `bin/wpa_supplicant` is 2.11 built for the RTL8188FU's wireless extensions with internal crypto, no WPS/EAP (`src/wpa_supplicant/build.sh`, reproducible, sha256-checked source). `scripts/wifi-client.sh` starts it in place of the vendor daemon (the vendor configuration's WPS keys, which 2.11 would reject, are filtered out; the vendor connect script adds the network as usual) and falls back to the vendor client, with an important event, if it has not associated within 60 s. Tested on hardware (.24): associated in 4 s, WPA2-PSK/CCMP, 0.7 MB RSS.
+- **Optional wpa_supplicant 2.11** (`WIFI_CLIENT=new` in boot.conf, default `vendor`). The vendor Wi-Fi client is Realtek's patched 0.8.x from 2013, older than the KRACK fixes. `bin/wpa_supplicant` is 2.11 built for the RTL8188FU's wireless extensions with internal crypto, no WPS/EAP (`src/wpa_supplicant/build.sh`, reproducible, sha256-checked source). `scripts/wifi-client.sh` starts it in place of the vendor daemon (the vendor configuration's WPS keys, which 2.11 would reject, are filtered out; the vendor connect script adds the network as usual) and falls back to the vendor client, with an important event, if it has not associated within 60 s. Tested on hardware (IPCAM1): associated in 4 s, WPA2-PSK/CCMP, 0.7 MB RSS.
 - **French / English interface** (`scripts/i18n.js`, `i18n/fr.js`). A FR/EN switch in the top bar; the choice is kept per browser and defaults to the browser language. Pages stay written in English; in French a dictionary (~600 strings, 12 KB compressed, cached 30 days) is loaded once and visible text, placeholders, tooltips and confirmation messages are translated, including what the scripts load or update later (MutationObserver) and the few messages built with numbers (rules). In English nothing extra runs. `src/webui/i18n-strings.py --missing` lists untranslated strings; a test keeps it empty.
 - **Smooth live view through Frigate.** Settings → Automation → Frigate live view: enter Frigate's address (e.g. `http://192.168.1.20:5000`); the camera's name in Frigate is found from Frigate's configuration (input or go2rtc stream with this camera's IP; one request, only when saving). A "Smooth live" button under the picture then opens the camera in Frigate's live page (go2rtc restream, full frame rate and sound) in its own tab: Frigate is plain HTTP and the camera UI HTTPS, so it cannot be embedded (mixed content), and relaying the video through the camera would cost it CPU. Frigate already pulls the stream through go2rtc, so viewing adds no connection to the camera.
 - **Remote syslog ready for a NAS.** The Settings card explains the Synology Log Center setup (BSD, UDP 514) and the host is validated (host name or IP only: boot.conf is sourced by the shell, a crafted value could run commands at boot); enabling without an address is refused with a message. Verified on hardware with a UDP listener: notice-level messages, logins and `tc100-event` lines arrive with their priority (~13 lines/min at rest; the remote also receives info-level kernel lines, which busybox syslogd cannot filter per destination).
@@ -2706,7 +2708,7 @@ The firmware runs from the camera's flash memory: the SD card becomes optional.
   shows RTSP is up and `getimage` *still* yields nothing; otherwise
   `getimage_unverified` under `shimmed`, because with the pipeline down the probe
   honestly cannot tell "broken" from "not ready yet".
-  Verified across two reboots of `.11`: `fail` before, `degraded` with
+  Verified across two reboots of IPCAM2: `fail` before, `degraded` with
   `failed:[]` after, while `currentpic.cgi` served 41 976 bytes.
 
 ## [1.8.1] — 2026-08-13
@@ -2716,7 +2718,7 @@ TLS certificate lifecycle. Measured on both live cameras.
 ### Fixed
 - **Expired HTTPS certificate was never renewed.** The certificate was generated
   with `-days 365` and only ever when the file was *absent*, so every camera older
-  than a year served an expired cert — `.11` had been expired since 8 May 2026,
+  than a year served an expired cert — IPCAM2 had been expired since 8 May 2026,
   which is what produced the `sslv3 alert certificate unknown` entries in
   `lighttpd-error.log`. `02_system-webserver` now also regenerates when
   `openssl x509 -checkend 0` fails, moving the old file aside as
@@ -2729,7 +2731,7 @@ TLS certificate lifecycle. Measured on both live cameras.
   already cheap to verify; against RSA-2048 the difference would have been far
   larger. The stronger reasons are correctness: RSA-1024 is below any current
   security floor, and EC keygen is instant where RSA took seconds — which matters
-  because it runs during boot. Verified end-to-end on `.11`: `lighttpd -t` clean,
+  because it runs during boot. Verified end-to-end on IPCAM2: `lighttpd -t` clean,
   HTTPS back 5 s after restart, certificate valid to 2036.
 
 ### Notes

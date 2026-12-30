@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- **The camera's IP address with WireGuard on (`[lan-ip]`):** the web page, Home Assistant and the stream addresses offered for Frigate,
+  go2rtc and ONVIF showed the tunnel address (`10.99.0.2`) instead of the one on the LAN: the first interface listed was taken.
+
 ---
 
 ## [3.6.1] - 2026-12-28

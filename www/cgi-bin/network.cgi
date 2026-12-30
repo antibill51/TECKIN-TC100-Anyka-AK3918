@@ -465,7 +465,8 @@ if [ -z "$connections_text" ]; then
   connections_text="$(_proc_net_to_text /proc/net/tcp tcp)"
 fi
 
-primary_ip="$(printf '%s\n' "$interfaces_text" | sed -n -e 's/.*inet addr:\([0-9.]*\).*/\1/p' -e 's/^[[:space:]]*inet \([0-9.]*\).*/\1/p' | grep -v '^127\.' | head -n 1)"
+# the address on the LAN: the WireGuard tunnel (wg0, listed first) is skipped
+primary_ip="$(printf '%s\n' "$interfaces_text" | awk '/^([0-9]+: )?[a-z]/ { t = /^([0-9]+: )?(wg|tun)/ } !t' | sed -n -e 's/.*inet addr:\([0-9.]*\).*/\1/p' -e 's/^[[:space:]]*inet \([0-9.]*\).*/\1/p' | grep -v '^127\.' | head -n 1)"
 [ -n "$primary_ip" ] || primary_ip="n/a"
 
 # route prints "0.0.0.0 <gw>", ip route "default via <gw>"; the /proc/net/route fallback above

@@ -225,7 +225,10 @@ detect_primary_ip() {
     read -r primary_ip < /tmp/camera_ip.txt
   fi
   if [ -z "$primary_ip" ]; then
+    # the address on the LAN: the WireGuard tunnel (wg0, listed first) is skipped
     primary_ip="$(ifconfig 2>/dev/null | awk '
+      /^([0-9]+: )?[a-z]/ { t = /^([0-9]+: )?(wg|tun)/ }
+      t { next }
       /inet addr:[0-9]/ {
         split($2, a, ":")
         if (a[2] !~ /^127\./) {

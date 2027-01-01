@@ -9,6 +9,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [3.6.2] - 2026-12-30
+
+Verified live on both test cameras (`IPCAM1` slot `a` with WireGuard active, `IPCAM2` slot `b`, both `smoke-check.sh --full` `RESULT: OK`).
+
+### Fixed
+- **The camera's IP address with WireGuard on (`[lan-ip]`):** the web page, Home Assistant and the stream addresses offered for Frigate,
+  go2rtc and ONVIF showed the tunnel address (`10.99.0.2`) instead of the one on the LAN: the first interface listed was taken.
+
+### Changed
+- **Privacy & CI hygiene:** cleaned remaining private references in public files (`1840ec25`), untracked `AGENTS.md`, enabled `libFuzzer` corpus caching, and added `docs/engineering-case-study.md` + README badges/Mermaid diagram.
+
+---
+
 ## [3.6.1] - 2026-12-28
 
 Validated across a **21–22 h overnight soak** on both test cameras (`IPCAM1` slot `b`, `IPCAM2` migrated without SD to slot `a`).

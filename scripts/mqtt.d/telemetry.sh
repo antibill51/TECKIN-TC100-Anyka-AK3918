@@ -220,7 +220,10 @@ collect_slow_health_metrics()
   slow_primary_ip=""
   [ -r /tmp/camera_ip.txt ] && read -r slow_primary_ip < /tmp/camera_ip.txt
   if [ -z "$slow_primary_ip" ]; then
+    # the address on the LAN: the WireGuard tunnel (wg0, listed first) is skipped
     slow_primary_ip="$(ifconfig 2>/dev/null | awk '
+      /^([0-9]+: )?[a-z]/ { t = /^([0-9]+: )?(wg|tun)/ }
+      t { next }
       /inet addr:[0-9]/{split($2,a,":");if(a[2]!~/^127\./){print a[2];exit}}
       /inet [0-9]/{if($2!~/^127\./){print $2;exit}}')"
   fi

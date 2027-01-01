@@ -24,7 +24,7 @@ case "$last" in ''|*[!0-9]*) last=0 ;; esac
 [ "$last" -gt 0 ] && [ $((t - last)) -lt "$HOLD" ] && exit 0
 
 if [ -n "$WRO_DBM" ]; then WIFI_DBM="$WRO_DBM"
-else WIFI_DBM=; . /mnt/scripts/wifi-signal.sh 2>/dev/null && wifi_signal_read; fi
+else WIFI_DBM=; . /mnt/scripts/wifi-signal.sh 2>/dev/null && wifi_signal_read nl80211; fi
 case "$WIFI_DBM" in ''|*[!0-9-]*) [ -e "$WR_STATE/weak" ] && rm -f "$WR_STATE/weak"; exit 0 ;; esac
 if [ "$WIFI_DBM" -ge "$BELOW" ]; then [ -e "$WR_STATE/weak" ] && rm -f "$WR_STATE/weak"; exit 0; fi
 weak=0; [ -r "$WR_STATE/weak" ] && read -r weak < "$WR_STATE/weak"
